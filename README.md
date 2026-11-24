@@ -74,3 +74,6 @@ Goto: [[sys/kernel/Bible|Bible]]
 Sudocode is the reading room beside [ix](https://github.com/doubleunix/ix).
 Fetch the working library with **gen fetch we-the-nameless/sudocode**.
 **make install** installs this index in your prefix.
+
+The New World port installs the dictionary in `PREFIX/share/dict/sudocode`.
+`make develop` links to the checkout. In SHN, run `define nature/Moon`.
