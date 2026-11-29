@@ -23,5 +23,6 @@
   "monospaceFontFamily": "",
   "baseFontSize": 16,
   "baseFontSizeAction": true,
-  "nativeMenus": false
+  "nativeMenus": false,
+  "showRibbon": true
 }
