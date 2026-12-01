@@ -1,5 +1,5 @@
 
-![[zero/man/9-kernel-internals/sys/include/assange-saint-exupery.png]]
+![[yamr/man/9-kernel-internals/sys/include/assange-saint-exupery.png]]
 
 ---
 

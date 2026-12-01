@@ -1,1 +1,1 @@
-Type: [[We]]
+Type: [[usr/share/dict/builtin/We]]

@@ -22,7 +22,7 @@
 jmp a_bit_later
 ```
 
-![[ld-man-page.png]]
+![[boot/this/book/include/ld-man-page.png]]
 
 ```
 a_bit_later:
