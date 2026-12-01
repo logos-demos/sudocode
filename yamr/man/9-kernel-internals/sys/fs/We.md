@@ -1,4 +1,4 @@
-Hello Wor[[yamr/man/9-kernel-internals/sys/fs/Documentation/FOLLOWME|ld]].
+Hello Wor[[Documentation/FOLLOWME|ld]].
 
 Welcome to We.
 

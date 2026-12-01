@@ -1,5 +1,5 @@
 
-![[yamr/man/9-kernel-internals/sys/include/yue-tu.jpg]]
+![[yue-tu.jpg]]
 
 Whole. (adjective).
 1. All of. Entire.
@@ -7,4 +7,4 @@ Whole. (adjective).
 
 ---
 
-[[yamr/man/9-kernel-internals/sys/fs/Documentation/advanced/religion/FOLLOWME|FOLLOWME]]
+[[Documentation/advanced/religion/FOLLOWME|FOLLOWME]]

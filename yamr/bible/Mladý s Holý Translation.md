@@ -95,7 +95,7 @@ The earliest extant version of the unified text is known in scholarly circles as
 
 Discuss Le Soixante-Neuf and MLK's Version.
 
-Other well known versions include The Privileged Version, The Version of Privilege, The Checked Privilege Version, The Version of Escalated Privilege, The Democratic People's Version of Checked Privilege, The National Social Version of Privileged Escalation, The Democratic People's Republican Checked Privilege Version, Young's Literal Translation, and Czech Republic's Stopařův[^3] Guide i Manuál Vrjns[^4] em Mladý s Holý[^5] of Pravda Lež.[^6]
+Other well known versions include The Privileged Version, The Version of Privilege, The Checked Privilege Version, The Version of Escalated Privilege, The Democratic People's Version of Checked Privilege, The National Social Version of Privileged Escalation, The Democratic People's Republican Checked Privilege Version, Young's Literal Translation, and Czech Republic's Stopařův[^4] Guide i Manuál Vrjns[^5] em Mladý s Holý[^6] of Pravda Lež.[^3]
 
 ---
 
@@ -125,10 +125,10 @@ Aaay. Amen. Amen. Amen
 
 [^2]: Citation needed.
 
-[^3]: The genitive inflection of the agentive nominative form of the verb "to hitchhike," in Czech.
+[^3]: Subtitle: "Do panic." Meaning unknown.
 
-[^4]: Not found in any Czech dictionary, to my knowledge.
+[^4]: The genitive inflection of the agentive nominative form of the verb "to hitchhike," in Czech.
 
-[^5]: We may have added this book by mistake.
-[^6]: Subtitle: "Do panic." Meaning unknown.
+[^5]: Not found in any Czech dictionary, to my knowledge.
 
+[^6]: We may have added this book by mistake.

@@ -1,5 +1,5 @@
 
-![[yamr/man/9-kernel-internals/sys/include/yue-tu.jpg]]
+![[yue-tu.jpg]]
 
 Down. (verb).
 1. To consume quickly, all at once.
@@ -7,4 +7,4 @@ Down. (verb).
 
 ---
 
-[[yamr/man/9-kernel-internals/sys/fs/Documentation/advanced/FOLLOWME|FOLLOWME]]
+[[Documentation/advanced/FOLLOWME|FOLLOWME]]
