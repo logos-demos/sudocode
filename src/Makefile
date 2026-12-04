@@ -20,9 +20,9 @@ build:
 		cp build/latex/sudocode.pdf build/sudocode.pdf.tmp && \
 		mv build/sudocode.pdf.tmp build/sudocode.pdf; \
 	fi
+	$(OPEN) build/sudocode.pdf
 
 open: build
-	$(OPEN) build/sudocode.pdf
 
 clean:
 	rm -rf build
