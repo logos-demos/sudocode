@@ -1,0 +1,33 @@
+.DEFAULT_GOAL := build
+
+PYTHON ?= python3
+PANDOC ?= pandoc
+LATEXMK ?= latexmk
+QPDF ?= qpdf
+OPEN ?= xdg-open
+
+.PHONY: build open clean help
+
+build:
+	$(PYTHON) assemble.py
+	$(PANDOC) --from=markdown-yaml_metadata_block-raw_tex-simple_tables-multiline_tables-grid_tables-blank_before_header \
+		--to=latex --top-level-division=chapter --no-highlight --lua-filter=voices.lua \
+		--output=build/story.tex.tmp build/story.md
+	@if cmp -s build/story.tex.tmp build/story.tex; then rm build/story.tex.tmp; else mv build/story.tex.tmp build/story.tex; fi
+	$(LATEXMK) -lualatex -interaction=nonstopmode -halt-on-error -outdir=build/latex -jobname=sudocode master.tex
+	@if [ ! -s build/sudocode.pdf ] || [ build/latex/sudocode.pdf -nt build/sudocode.pdf ]; then \
+		$(QPDF) --check build/latex/sudocode.pdf && \
+		cp build/latex/sudocode.pdf build/sudocode.pdf.tmp && \
+		mv build/sudocode.pdf.tmp build/sudocode.pdf; \
+	fi
+
+open: build
+	$(OPEN) build/sudocode.pdf
+
+clean:
+	rm -rf build
+
+help:
+	@printf '%s\n' 'make [build | open | clean | install | develop | uninstall]'
+
+-include dictionary.mk

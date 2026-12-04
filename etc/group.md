@@ -48,7 +48,7 @@ This is...
 - [[#ε: The Epsilons (Analysis)|ε: The Epsilons (Analysis)]]
 - [[#ζ: The Zetas (Number theory)|ζ: The Zetas (Number theory)]]
 - [[#η: The Etas (The Catedral)|η: The Etas (The Catedral)]]
-- [[#θ: The Thetas (Topology and Homotopy)|θ: The Thetas (Topology and Homotopy)]]
+- [[#θ: The Thetas|θ: The Thetas (Topology and Homotopy)]]
 - [[#Θ: The Big Thetas (Finance, institutional)|Θ: The Big Thetas (Finance, institutional)]]
 - [[#ι: The Iotas (The Institutions)|ι: The Iotas (The Institutions)]]
 - [[#κ: The Kappas (The Engineers)|κ: The Kappas (The Engineers)]]

@@ -1,0 +1,190 @@
+\documentclass[11pt,openany]{book}
+
+\usepackage[
+  paperwidth=6in,paperheight=9in,
+  inner=.82in,outer=.70in,top=.78in,bottom=.79in
+]{geometry}
+\usepackage{fontspec}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{fvextra}
+\usepackage{calc}
+\usepackage{longtable,booktabs,array}
+\usepackage[normalem]{ulem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{bookmark}
+
+\directlua{
+  luaotfload.add_fallback("sudocode", {
+    "FreeSerif:mode=harf",
+    "DejaVu Sans:mode=harf",
+    "Noto Serif CJK SC:mode=harf",
+    "Noto Sans Egyptian Hieroglyphs:mode=harf",
+    "Noto Sans Cuneiform:mode=harf",
+    "Noto Sans Phoenician:mode=harf",
+    "Noto Sans Symbols 2:mode=harf",
+    "Noto Emoji:mode=harf"
+  })
+}
+\defaultfontfeatures{Ligatures=TeX,RawFeature={fallback=sudocode}}
+\IfFontExistsTF{Libertinus Serif}
+  {\setmainfont{Libertinus Serif}}
+  {\setmainfont{Latin Modern Roman}}
+\IfFontExistsTF{IBM Plex Mono}
+  {\setmonofont[Scale=MatchLowercase]{IBM Plex Mono}}
+  {\setmonofont[Scale=MatchLowercase]{Latin Modern Mono}}
+
+\definecolor{SudocodeInk}{HTML}{17191E}
+\definecolor{SudocodeRed}{HTML}{A3273D}
+\definecolor{SudocodeBlue}{HTML}{1C51A6}
+\definecolor{SudocodeCodePaper}{HTML}{F0F3F7}
+\definecolor{SudocodeLine}{HTML}{CFD5DF}
+\definecolor{SudocodeScreen}{HTML}{101319}
+\definecolor{SudocodeScreenText}{HTML}{F3F4F7}
+\definecolor{SudocodeScreenRule}{HTML}{414755}
+\definecolor{SudocodeScreenRed}{HTML}{FF7581}
+\definecolor{SudocodeScreenBlue}{HTML}{88B4FF}
+
+\graphicspath{{build/}}
+\setlength{\parskip}{.39em plus .14em minus .08em}
+\setlength{\parindent}{0pt}
+\setlength{\headheight}{22pt}
+\setlength{\emergencystretch}{3em}
+\tolerance=1600
+\raggedbottom
+\clubpenalty=8000
+\widowpenalty=8000
+
+\hypersetup{
+  colorlinks=true,allcolors=SudocodeBlue,
+  pdftitle={Sudocode},pdfsubject={The Book of Roots}
+}
+\urlstyle{same}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{\small\ttfamily\color{SudocodeRed}\thepage}
+\fancyhead[LO,RE]{\footnotesize\ttfamily\color{SudocodeInk}\nouppercase{\leftmark}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\renewcommand{\headrule}{\hbox to \headwidth{\color{SudocodeLine}\leaders\hrule height .35pt\hfill}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\headrule}{}%
+  \fancyfoot[LE,RO]{\small\ttfamily\color{SudocodeRed}\thepage}%
+}
+
+\newcommand{\SudocodeChapterRule}{%
+  \textcolor{SudocodeRed}{\rule{1.1em}{1.2pt}}%
+  \hspace{.18em}%
+  \textcolor{SudocodeBlue}{\rule{1.1em}{1.2pt}}\par\vspace{.45em}%
+}
+\titleformat{\chapter}[block]
+  {\normalfont\ttfamily\bfseries\huge\raggedright\color{SudocodeInk}}
+  {}{0pt}{\SudocodeChapterRule}
+\titleformat{\section}[block]
+  {\normalfont\ttfamily\bfseries\Large\raggedright\color{SudocodeBlue}}
+  {}{0pt}{}
+\titleformat{\subsection}[block]
+  {\normalfont\ttfamily\bfseries\large\raggedright\color{SudocodeInk}}
+  {}{0pt}{}
+\titleformat{\subsubsection}[block]
+  {\normalfont\ttfamily\bfseries\raggedright\color{SudocodeInk}}
+  {}{0pt}{}
+\titleformat{\paragraph}[block]
+  {\normalfont\itshape\raggedright}
+  {}{0pt}{}
+\titleformat{\subparagraph}[block]
+  {\normalfont\itshape\raggedright}
+  {}{0pt}{}
+\titlespacing*{\chapter}{0pt}{.15em}{1.2em}
+\titlespacing*{\section}{0pt}{1em}{.25em}
+\titlespacing*{\paragraph}{0pt}{.3em}{.2em}
+\titlespacing*{\subparagraph}{0pt}{.3em}{.2em}
+\setcounter{secnumdepth}{-1}
+\setcounter{tocdepth}{0}
+
+\newcommand{\SudocodeVoiceZero}[1]{\textcolor{SudocodeRed}{\texttt{\textbf{#1}}}}
+\newcommand{\SudocodeVoiceOne}[1]{\textcolor{SudocodeBlue}{\texttt{\textbf{#1}}}}
+\newcommand{\SudocodeRule}{%
+  \par\addvspace{.25em}\noindent
+  \makebox[\linewidth][c]{%
+    \textcolor{SudocodeRed}{\rule{1.25em}{.55pt}}%
+    \hspace{.22em}%
+    \textcolor{SudocodeBlue}{\rule{1.25em}{.55pt}}%
+  }\par\nobreak\addvspace{.25em}%
+}
+
+% Pandoc emits ordinary verbatim blocks, including long shell transcripts.
+\DefineVerbatimEnvironment{verbatim}{Verbatim}{
+  breaklines,
+  breakanywhere,
+  fontsize=\small,
+  baselinestretch=1,
+  backgroundcolor=SudocodeCodePaper,
+  backgroundcolorpadding=3pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  breaksymbolleft={}
+}
+\AtBeginEnvironment{longtable}{\footnotesize\setlength{\tabcolsep}{3pt}}
+\newcommand{\st}{\sout}
+\newcommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\newsavebox{\MathBox}
+\newcommand{\SudocodeDisplayMath}[1]{%
+  \sbox{\MathBox}{$\displaystyle #1$}%
+  \ifdim\wd\MathBox>\linewidth
+    \resizebox{\linewidth}{!}{\usebox{\MathBox}}%
+  \else
+    \usebox{\MathBox}%
+  \fi
+}
+\newsavebox{\FigureBox}
+\newcommand{\pandocbounded}[1]{%
+  \sbox{\FigureBox}{#1}%
+  \ifdim\wd\FigureBox>\linewidth
+    \sbox{\FigureBox}{\resizebox{\linewidth}{!}{\usebox{\FigureBox}}}%
+  \fi
+  \ifdim\dimexpr\ht\FigureBox+\dp\FigureBox\relax>.58\textheight
+    \resizebox{!}{.58\textheight}{\usebox{\FigureBox}}%
+  \else
+    \usebox{\FigureBox}%
+  \fi
+}
+
+\begin{document}
+\color{SudocodeInk}
+\frontmatter
+\begin{titlepage}
+  \pagecolor{SudocodeScreen}
+  \color{SudocodeScreenText}
+  \ttfamily\raggedright
+  \vspace*{.4in}
+  {\small /boot/this/book\par}
+  \vspace{.08in}
+  {\color{SudocodeScreenRule}\rule{\linewidth}{.6pt}\par}
+  \vfill
+  {\fontsize{62}{67}\selectfont\bfseries
+    \textcolor{SudocodeScreenRed}{0}\kern.12em\textcolor{SudocodeScreenBlue}{1}\par}
+  \vspace{.2in}
+  {\fontsize{40}{44}\selectfont\bfseries SUDOCODE\par}
+  \vspace{.10in}
+  {\large The Book of Roots\par}
+  \vfill
+  {\color{SudocodeScreenRule}\rule{\linewidth}{.6pt}\par}
+  \vspace{.05in}
+  {\small root@world \textasciitilde\ \#\hspace{.35em}%
+    \textcolor{SudocodeScreenBlue}{\rule[-.2ex]{.55em}{1.35ex}}\par}
+  \vspace*{.38in}
+\end{titlepage}
+\nopagecolor
+
+{\ttfamily\tableofcontents}
+\mainmatter
+\input{build/story.tex}
+\end{document}
