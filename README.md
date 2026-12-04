@@ -69,11 +69,13 @@ After a long search for data structures and algorithms that offer a portable, di
 Much to our surprise, we eventually found that the only tool possessing all the properties we needed was an ancient, battle-hardened data structure, one optimized for storing timeless wisdom about a culture for arbitrary lengths of time, a data structure which, for lack of a better term, we'll call a bible.
 
 Goto: [[sys/kernel/Bible|Bible]]
+
 ## Root Enterprise
 
 Sudocode is the reading room beside [ix](https://github.com/doubleunix/ix).
-Fetch the working library with **gen fetch we-the-nameless/sudocode**.
-**make install** installs this index in your prefix.
+Fetch the working library with `gen fetch 10-in-base-10/sudocode`.
 
-The New World port installs the dictionary in `PREFIX/share/dict/sudocode`.
-`make develop` links to the checkout. In SHN, run `define nature/Moon`.
+`make install` copies the dictionary into `PREFIX/share/dict/sudocode` and
+this index into `PREFIX/share/doc/sudocode/README.md`. `make develop` links
+both paths to the checkout. Use `make uninstall` to remove them.
+In SHN, run `define nature/Moon`.

@@ -1,62 +1,53 @@
-PACKAGE := we-the-nameless/sudocode
-DATA := share/doc/sudocode/README.md
-
-# A standalone checkout can bootstrap the common package targets.
 PREFIX ?= /usr/local
-GIT_ROOT ?= https://github.com
-PORTS_SOURCE ?= $(abspath ../..)
-PORTS_CACHE ?= $(if $(XDG_CACHE_HOME),$(XDG_CACHE_HOME),$(HOME)/.cache)/new-world
-LORD_PACKAGE := $(firstword $(wildcard $(PORTS_SOURCE)/thedynamiclinker/lord/package.mk $(PREFIX)/lib/new-world/package.mk))
-ifeq ($(LORD_PACKAGE)$(filter-out help clean,$(MAKECMDGOALS)),)
+
+DICTIONARY := $(DESTDIR)$(PREFIX)/share/dict/sudocode
+DOC_DIR := $(DESTDIR)$(PREFIX)/share/doc/sudocode
+DOC := $(DOC_DIR)/README.md
+SOURCE := $(CURDIR)/usr/share/dict
+README := $(CURDIR)/README.md
+
 .DEFAULT_GOAL := help
-.PHONY: help clean
+.PHONY: help install develop uninstall clean copy-dictionary link-dictionary remove-dictionary
+
 help:
 	@printf '%s\n' 'make install | develop | uninstall | clean [PREFIX=/usr/local]'
+
+install: copy-dictionary
+	@mkdir -p "$(DOC_DIR)"
+	@rm -f "$(DOC)"
+	@install -m 644 "$(README)" "$(DOC)"
+
+develop: link-dictionary
+	@mkdir -p "$(DOC_DIR)"
+	@rm -f "$(DOC)"
+	@ln -s "$(README)" "$(DOC)"
+
+uninstall: remove-dictionary
+	@rm -f "$(DOC)"
+	@rmdir "$(DOC_DIR)" 2>/dev/null || :
+
 clean:
 	@:
-else
-ifeq ($(LORD_PACKAGE),)
-LORD_PACKAGE := $(PORTS_CACHE)/thedynamiclinker/lord/package.mk
-$(LORD_PACKAGE):
-	@set -eu; parent="$(PORTS_CACHE)/thedynamiclinker"; mkdir -p "$$parent"; \
-	    lock="$$parent/lord.lock"; attempts=0; \
-	    until mkdir "$$lock" 2>/dev/null; do \
-	        test ! -f "$@" || exit 0; attempts=$$((attempts + 1)); \
-	        test "$$attempts" -lt 60 || { echo "port: waiting for $$lock" >&2; exit 2; }; \
-	        sleep 1; \
-	    done; \
-	    stage=; trap 'test -z "$$stage" || rm -rf "$$stage"; rmdir "$$lock"' 0; \
-	    test ! -f "$@" || exit 0; test ! -e "$$parent/lord"; test ! -L "$$parent/lord"; \
-	    stage=$$(mktemp -d "$$parent/.lord.XXXXXXXX"); \
-	    git clone -- "$(GIT_ROOT)/thedynamiclinker/lord" "$$stage/source"; \
-	    test -f "$$stage/source/package.mk"; mv "$$stage/source" "$$parent/lord"
-endif
-include $(LORD_PACKAGE)
-endif
-
-DICT := $(DESTDIR)$(PREFIX)/share/dict/sudocode
-SOURCE := $(CURDIR)/usr/share/dict
-.PHONY: copy-dictionary link-dictionary remove-dictionary
-install: copy-dictionary
-develop: link-dictionary
-uninstall: remove-dictionary
 
 copy-dictionary:
-	@test ! -L "$(DICT)" || unlink "$(DICT)"
-	@mkdir -p "$(DICT)"
-	@cp -R "$(SOURCE)/." "$(DICT)/"
+	@test -d "$(SOURCE)" && test -f "$(README)"
+	@test ! -L "$(DICTIONARY)" || unlink "$(DICTIONARY)"
+	@mkdir -p "$(DICTIONARY)"
+	@cp -R "$(SOURCE)/." "$(DICTIONARY)/"
 
 link-dictionary:
-	@test -z "$(DESTDIR)" || exit 2
-	@test ! -L "$(DICT)" || unlink "$(DICT)"
-	@if [ -d "$(DICT)" ]; then $(MAKE) remove-dictionary; fi
-	@mkdir -p "$(dir $(DICT))"
-	@test ! -e "$(DICT)" || { echo 'dictionary directory contains local files' >&2; exit 2; }
-	@ln -s "$(SOURCE)" "$(DICT)"
+	@test -z "$(DESTDIR)" || { echo 'make develop requires an empty DESTDIR' >&2; exit 2; }
+	@test -d "$(SOURCE)" && test -f "$(README)"
+	@if [ -L "$(DICTIONARY)" ] || [ -d "$(DICTIONARY)" ]; then $(MAKE) remove-dictionary; fi
+	@mkdir -p "$(PREFIX)/share/dict"
+	@test ! -e "$(DICTIONARY)" || { echo 'dictionary directory contains local files' >&2; exit 2; }
+	@ln -s "$(SOURCE)" "$(DICTIONARY)"
 
 remove-dictionary:
-	@if [ -L "$(DICT)" ]; then unlink "$(DICT)"; \
-	elif [ -d "$(DICT)" ]; then \
-	    cd "$(SOURCE)" && find . -type f -exec sh -c 'dst=$$1; shift; for file do unlink "$$dst/$$file" 2>/dev/null || :; done' sh "$(DICT)" {} +; \
-	    find "$(DICT)" -depth -type d -exec rmdir {} \; 2>/dev/null || :; \
+	@if [ -L "$(DICTIONARY)" ]; then unlink "$(DICTIONARY)"; \
+	elif [ -d "$(DICTIONARY)" ]; then \
+	    cd "$(SOURCE)" && find . \( -type f -o -type l \) -exec sh -c '\
+	        destination=$$1; shift; \
+	        for file do unlink "$$destination/$$file" 2>/dev/null || :; done' sh "$(DICTIONARY)" {} +; \
+	    find "$(DICTIONARY)" -depth -type d -exec rmdir {} \; 2>/dev/null || :; \
 	fi
