@@ -20,7 +20,11 @@ build:
 		cp build/latex/sudocode.pdf build/sudocode.pdf.tmp && \
 		mv build/sudocode.pdf.tmp build/sudocode.pdf; \
 	fi
-	$(OPEN) build/sudocode.pdf
+	@if [ ! -s sudocode.pdf ] || [ build/sudocode.pdf -nt sudocode.pdf ]; then \
+		cp build/sudocode.pdf sudocode.pdf.tmp && \
+		mv sudocode.pdf.tmp sudocode.pdf; \
+	fi
+	$(OPEN) sudocode.pdf
 
 open: build
 
