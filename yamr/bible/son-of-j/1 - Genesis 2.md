@@ -156,7 +156,7 @@
 
 
 |Hebrew|Transliteration|Literal|Semantic Basis-Vectors|
-|---|---|---|---|
+|-----------------|---------------------|-------------------------|------------------------------------|
 |ויצמח|wayyatsmaḥ|and-he-caused-to-sprout|Ṣ-M-Ḥ|
 |יהוה|YHWH|YHWH|H-W-H|
 |אלהים|ʾĕlōhīm|God|ʾ-L-H|

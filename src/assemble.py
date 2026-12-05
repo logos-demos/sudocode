@@ -1,5 +1,8 @@
-"""Lay out the selected vault notes and their figures for Pandoc."""
+"""Lay out the vault by pathname and stage its figures for Pandoc."""
 
+from __future__ import annotations
+
+from argparse import ArgumentParser
 from collections import defaultdict
 from dataclasses import dataclass
 from functools import cache
@@ -23,7 +26,33 @@ FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 INLINE = re.compile(r"(?<!\\)(!?)\[\[([^]\n]+)\]\]|(?P<fence>`+).*?(?P=fence)")
 FOOTNOTE = re.compile(r"\[\^([^]\n]+)\]")
 SPAN = re.compile(r"</?span(?: [^>]*?)?>", re.IGNORECASE)
+CAPTION = re.compile(r'<span style="display: block; text-align: center; font-style: italic;">(.*?)</span>')
+HTML_IMAGE = re.compile(r'(?i)<img\s+src="([^"]+)"([^>]*)>')
 OBSIDIAN_COMMENT = re.compile(r"%%.*?%%")
+TRANSCRIPT_MARKER = "%% book-image-transcript"
+# These handoffs used to depend on adjacency in the printed reading order.
+CONTINUATIONS = {
+    "lost+found/4/2.md": "lost+found/4/3.md",
+    "lost+found/4/3.md": "lost+found/4/4.md",
+    "lost+found/4/5.md": "lost+found/5/1.md",
+    "lost+found/5/1.md": "lost+found/5/2.md",
+    "lost+found/5/2.md": "lost+found/5/3.md",
+    "lost+found/5/3.md": "lost+found/5/4.md",
+    "lost+found/5/4.md": "lost+found/5/5.md",
+    "lost+found/5/5.md": "etc/begat.d/The Λ.md",
+    "etc/group.md": "var/lib/rect.md",
+}
+IMAGE_ALIASES = {
+    "zero/include/book/abraham-and-yahweh.png": "yamr/include/book/abraham-and-yahweh.png",
+    "thompson-shell.jpg": "yamr/include/the-mus/unix/unix-history-shell-the-thompson-shell.jpg",
+    **{name: "yamr/include/book/empirical-best-practices/autotools/autotools-" + name for name in (
+        "die-gnu-autotools.jpg", "die-gnu-autotools-tweet.png", "bloated-autotools.png",
+    )},
+    **{name: "yamr/include/the-mus/unix/unix-history-" + name for name in (
+        "doug-mcilroy-original-idea-of-pipes.png", "find-bugs-section-in-7th-edition-unix.png",
+        "shell-the-thompson-shell.jpg",
+    )},
+}
 
 
 def key(text):
@@ -34,15 +63,17 @@ def heading_key(text):
     return key(text.strip().replace("`", ""))
 
 
+def print_path(path):
+    return "/" + path.removesuffix(".md")
+
+
+def path_code(path):
+    return "`" + print_path(path) + "`"
+
+
 @cache
-def note_lines(path):
+def note_lines(path, transcripts=False):
     text = (VAULT / path).read_text(encoding="utf-8-sig")
-    if path == "lost+found/3/4.md":
-        # The manuscript currently contains two byte-for-byte copies of this section.
-        marker = "### Or: Formal Function Theory"
-        first, second = text.find(marker), text.rfind(marker)
-        if 0 <= first < second and text[first:second] == text[second:]:
-            text = text[:second]
     if path == "boot/this/book/0x0-firmware/0x01-gen.sys.md":
         # Display the firmware register dump as a terminal block.
         text = re.sub(
@@ -59,7 +90,32 @@ def note_lines(path):
     result = []
     fence = None
     comment = False
-    for line in lines:
+    pending_transcript = None
+    source_lines = iter(lines)
+    for line in source_lines:
+        if not fence and not comment and line == TRANSCRIPT_MARKER:
+            transcript = []
+            for hidden in source_lines:
+                if hidden == "%%":
+                    break
+                transcript.append(hidden)
+            else:
+                raise ValueError(f"{path}: unclosed {TRANSCRIPT_MARKER} block")
+            if transcripts:
+                pending_transcript = [
+                    ("\n", True),
+                    *[("```{.text .image-transcript}" if line == "```text" else line, True)
+                      for line in transcript],
+                    ("\n", True),
+                ]
+            continue
+        if pending_transcript:
+            if CAPTION.fullmatch(line):
+                result.extend([(line, False), *pending_transcript])
+                pending_transcript = None
+                continue
+            result.extend(pending_transcript)
+            pending_transcript = None
         marker = FENCE.fullmatch(line)
         if fence:
             result.append((line, True))
@@ -76,64 +132,24 @@ def note_lines(path):
         if marker:
             fence = marker[1]
         result.append((line, bool(fence)))
+    if pending_transcript:
+        result.extend(pending_transcript)
+    if fence:
+        result.append((fence, True))
     return tuple(result)
 
 
 @dataclass
 class Note:
-    path: str
-    title: str
     anchor: str
     lines: tuple
     headings: dict
-    bare: bool = False
-
-
-def select_notes():
-    chapters = []
-    number = 0
-    for entry in (BUILD.parent / "chapters.txt").read_text(encoding="utf-8").splitlines():
-        if not entry:
-            continue
-        if entry.startswith("# "):
-            chapters.append((entry[2:], []))
-            continue
-        path, _, heading_range = entry.partition("#")
-        start, _, end = heading_range.partition(">")
-        lines = note_lines(path)
-        headings = {
-            heading_key(match[2]): index
-            for index, (line, code) in enumerate(lines)
-            if not code and (match := HEADING.fullmatch(line))
-        }
-        if start and heading_key(start) not in headings:
-            raise ValueError(f"{path}: missing heading {start}")
-        if end and heading_key(end) not in headings:
-            raise ValueError(f"{path}: missing heading {end}")
-        first = headings[heading_key(start)] + 1 if start else 0
-        last = headings[heading_key(end)] if end else len(lines)
-        title, items = chapters[-1]
-        path_title = "/" + path.removesuffix(".md")
-        number += 1
-        anchor = f"note-{number}"
-        anchors = {
-            label: f"{anchor}-heading-{index - first + 1}"
-            for label, index in headings.items()
-            if first <= index < last
-        }
-        if start:
-            anchors[heading_key(start)] = anchor
-        items.append(Note(path, start or path_title, anchor, lines[first:last], anchors,
-                          path == "README.md" or path_title == title and title == "/root/bin/sleep"))
-    return chapters
+    symlink: str | None
 
 
 class Vault:
-    def __init__(self, chapters):
-        self.selected = defaultdict(list)
-        for _, notes in chapters:
-            for note in notes:
-                self.selected[note.path].append(note)
+    def __init__(self, transcripts=False):
+        self.transcripts = transcripts
         self.files = {}
         self.names = defaultdict(list)
         for parent, directories, names in os.walk(VAULT):
@@ -149,8 +165,25 @@ class Vault:
                 if path.suffix.lower() == ".md":
                     self.names[key(path.stem)].append(value)
 
+        self.notes = {}
+        paths = sorted(
+            (path for path in self.files.values() if path.lower().endswith(".md")),
+            key=lambda path: (path != "README.md", key(print_path(path)), path),
+        )
+        for path in paths:
+            source = VAULT / path
+            symlink = os.readlink(source) if source.is_symlink() else None
+            lines = () if symlink is not None else note_lines(path, transcripts)
+            anchor = "note-" + sha256(path.encode()).hexdigest()[:16]
+            headings = {}
+            for index, (line, code) in enumerate(lines, 1):
+                if not code and (match := HEADING.fullmatch(line)):
+                    headings.setdefault(heading_key(match[2]), f"{anchor}-heading-{index}")
+            self.notes[path] = Note(anchor, lines, headings, symlink)
+
         self.figures = {}
         self.missing_embeds = set()
+        self.missing_gotos = set()
 
     def resolve(self, target, source):
         normalized = unquote(target).lstrip("/")
@@ -161,6 +194,8 @@ class Vault:
             for variant in (candidate, candidate + ".md"):
                 if value := self.files.get(key(variant)):
                     return value
+        if normalized in IMAGE_ALIASES:
+            return self.files.get(key(IMAGE_ALIASES[normalized]))
 
         options = self.names.get(key(posixpath.basename(normalized)), [])
         if "/" in normalized:
@@ -185,12 +220,9 @@ class Vault:
         return None
 
     def destination(self, path, section):
-        notes = self.selected.get(path, [])
-        if section:
-            for note in notes:
-                if anchor := note.headings.get(heading_key(section)):
-                    return anchor
-        return notes[0].anchor if notes else None
+        if note := self.notes.get(path):
+            return note.headings.get(heading_key(section)) if section else note.anchor
+        return None
 
     def figure(self, path):
         if path in self.figures:
@@ -224,7 +256,17 @@ class Vault:
         self.figures[path] = "images/" + name
         return self.figures[path]
 
-    def wiki(self, match, source, ancestors):
+    @staticmethod
+    def link(label, destination):
+        return f"[{label}](#{destination}){{.print-jump}}"
+
+    def image(self, path, width=""):
+        if figure := self.figure(path):
+            size = f"{{width={width}}}" if width else ""
+            return f"![]({figure}){size}"
+        return None
+
+    def wiki(self, match, source, anchor, ancestors, goto):
         embed, reference = match[1], match[2]
         target, _, alias = reference.partition("|")
         target, _, section = target.partition("#")
@@ -233,19 +275,21 @@ class Vault:
         label = re.sub(r"([\[\]])", r"\\\1", label)
         if embed:
             if path and Path(path).suffix.lower() in IMAGE_TYPES:
-                if figure := self.figure(path):
-                    return f"![]({figure})"
+                if image := self.image(path, alias + "px" if alias.isdecimal() else ""):
+                    return image
             elif path and path not in ancestors:
-                lines = note_lines(path)
-                anchor = "embed-" + sha256(path.encode()).hexdigest()[:16]
-                return "\n\n" + self.render(lines, path, anchor, (), (*ancestors, path)) + "\n\n"
+                lines = note_lines(path, self.transcripts)
+                return "\n\n" + self.render(lines, path, anchor, (*ancestors, path)) + "\n\n"
             self.missing_embeds.add((source, reference))
             return f"*Figure unavailable: {label}*"
 
         destination = self.destination(path, section)
-        return f"[{label}](#{destination})" if destination else label
+        if goto and not destination:
+            self.missing_gotos.add((source, reference))
+        destination = destination or self.destination(path, "")
+        return self.link(label, destination) if destination else label
 
-    def render(self, lines, path, anchor, headings, ancestors):
+    def render(self, lines, path, anchor, ancestors):
         body = []
         for index, (line, code) in enumerate(lines, 1):
             if code:
@@ -254,21 +298,37 @@ class Vault:
             if line.strip() in ("~ #", "~ $"):
                 body.append(f"`{line.strip()}`")
                 continue
+            if re.fullmatch(r"(?:<{7}.*|\|{7}.*|={7}|>{7}.*)", line):
+                body.append(f"`{line}`")
+                continue
 
             def footnotes(text):
                 return FOOTNOTE.sub(lambda match: f"[^{anchor}-{match[1]}]", text)
 
+            def html_image(match):
+                target = match[1]
+                width = re.search(r"width:\s*(\d+(?:%|px))", match[2])
+                resolved = self.resolve(target, path)
+                if resolved and (image := self.image(resolved, width[1] if width else "")):
+                    return image
+                self.missing_embeds.add((path, target))
+                return f"*Figure unavailable: {target}*"
+
+            line = CAPTION.sub(r"[_\1_]{.image-caption}", line)
+            line = HTML_IMAGE.sub(html_image, line)
             line = SPAN.sub("", line).replace("\xa0", " ")
             line = re.sub(r"^(\s*>\s*)\[![^\]]+\][+-]?\s*", r"\1", line)
             pieces = []
             offset = 0
             for item in INLINE.finditer(line):
                 pieces.append(footnotes(line[offset:item.start()]))
-                pieces.append(item[0] if item["fence"] else self.wiki(item, path, ancestors))
+                goto = re.search(r"\bgoto\s*:?\s*$", line[:item.start()], re.IGNORECASE)
+                pieces.append(item[0] if item["fence"] else
+                              self.wiki(item, path, f"{anchor}-embed-{index}-{item.start()}", ancestors, goto))
                 offset = item.end()
             pieces.append(footnotes(line[offset:]))
             converted = "".join(pieces)
-            if headings and (match := HEADING.fullmatch(line)):
+            if match := HEADING.fullmatch(line):
                 depth = "#" * min(6, len(match[1]) + 2)
                 label = converted[len(match[1]):].strip().rstrip("#").rstrip()
                 converted = f"{depth} {label} {{#{anchor}-heading-{index}}}"
@@ -277,18 +337,42 @@ class Vault:
 
 
 def main():
-    chapters = select_notes()
-    vault = Vault(chapters)
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--image-transcripts", action="store_true",
+                        help="show draft transcriptions alongside their original images")
+    vault = Vault(parser.parse_args().image_transcripts)
     (BUILD / "images").mkdir(parents=True, exist_ok=True)
     output = []
-    for index, (title, notes) in enumerate(chapters, 1):
-        output.append(f"# {title} {{#chapter-{index}}}")
-        for note in notes:
-            if note.bare:
-                output.append(f"[]{{#{note.anchor}}}")
+    directory = None
+    for path, note in vault.notes.items():
+        parent, _, _ = path.partition("/")
+        if path == "README.md":
+            output.append(f"# {path_code(path)} {{#{note.anchor} .filepath}}")
+        else:
+            if parent != directory:
+                directory = parent
+                output.append(f"# `/{directory}/` {{.filepath}}")
+            output.append(f"## {path_code(path)} {{#{note.anchor} .filepath}}")
+        if note.symlink is not None:
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(path), note.symlink))
+            if destination := vault.destination(target, ""):
+                output.append(f"Symlink → {vault.link(path_code(target), destination)}")
             else:
-                output.append(f"## {note.title} {{#{note.anchor}}}")
-            output.append(vault.render(note.lines, note.path, note.anchor, note.headings, (note.path,)))
+                output.append(f"Symlink → `{note.symlink}`")
+        else:
+            body = vault.render(note.lines, path, note.anchor, (path,))
+            output.append(body if body.strip() else "*Empty file*")
+        if path in CONTINUATIONS:
+            target = CONTINUATIONS[path]
+            output.append(f"goto: {vault.link(path_code(target), vault.notes[target].anchor)}")
+        if path == "README.md":
+            output.append("::: {.directory-contents}\n:::")
+
+    index = [f"[`{print_path(path)}`](#{note.anchor})" for path, note in vault.notes.items()]
+    output.extend(["# Pathname index {#pathname-index}", "::: {.pathname-index}\n" + "\n".join(index) + "\n:::"])
+    if vault.missing_gotos:
+        missing = "\n".join(f"{source}: {target}" for source, target in sorted(vault.missing_gotos))
+        raise SystemExit(f"Could not resolve goto destinations:\n{missing}")
     (BUILD / "story.md").write_text("\n\n".join(output) + "\n", encoding="utf-8")
     for source, target in sorted(vault.missing_embeds):
         print(f"{source}: could not embed {target}", file=sys.stderr)

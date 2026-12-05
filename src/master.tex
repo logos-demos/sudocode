@@ -24,9 +24,15 @@
     "FreeSerif:mode=harf",
     "DejaVu Sans:mode=harf",
     "Noto Serif CJK SC:mode=harf",
+    "Noto Serif Telugu:mode=harf",
     "Noto Sans Egyptian Hieroglyphs:mode=harf",
     "Noto Sans Cuneiform:mode=harf",
     "Noto Sans Phoenician:mode=harf",
+    "Noto Sans Imperial Aramaic:mode=harf",
+    "Noto Sans Old South Arabian:mode=harf",
+    "Noto Sans Runic:mode=harf",
+    "Noto Sans Syriac:mode=harf",
+    "Noto Sans Ugaritic:mode=harf",
     "Noto Sans Symbols 2:mode=harf",
     "Noto Emoji:mode=harf"
   })
@@ -62,9 +68,25 @@
 
 \hypersetup{
   colorlinks=true,allcolors=SudocodeBlue,
-  pdftitle={Sudocode},pdfsubject={The Book of Roots}
+  pdftitle={Sudocode},pdfsubject={The Book of Roots},bookmarksdepth=1
 }
 \urlstyle{same}
+\renewcommand{\contentsname}{Directories}
+
+% A heading's link anchor can precede a page break. Print references link
+% directly to the page that carries the heading, as recorded by \label.
+\newcommand{\SudocodePageLink}[2]{\hyperlink{page.\getpagerefnumber{#1}}{#2}}
+\DeclareRobustCommand{\SudocodePageRef}[1]{%
+  \texorpdfstring{\nobreakspace(\SudocodePageLink{#1}{\pageref*{#1}})}{}%
+}
+\newenvironment{SudocodePathIndex}
+  {\small\ttfamily\setlength{\parskip}{.22em}\raggedright}
+  {\par}
+\newcommand{\SudocodePathEntry}[2]{%
+  \par\noindent\hangindent=1em
+  \SudocodePageLink{#1}{#2}\nobreak\hfill\nobreak\quad
+  \SudocodePageLink{#1}{\pageref*{#1}}\par
+}
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -109,8 +131,8 @@
 \setcounter{secnumdepth}{-1}
 \setcounter{tocdepth}{0}
 
-\newcommand{\SudocodeVoiceZero}[1]{\textcolor{SudocodeRed}{\texttt{\textbf{#1}}}}
-\newcommand{\SudocodeVoiceOne}[1]{\textcolor{SudocodeBlue}{\texttt{\textbf{#1}}}}
+\newcommand{\SudocodeVoiceZero}[1]{\textcolor{SudocodeRed}{\texttt{\mdseries #1}}}
+\newcommand{\SudocodeVoiceOne}[1]{\textcolor{SudocodeBlue}{\texttt{\mdseries #1}}}
 \newcommand{\SudocodeRule}{%
   \par\addvspace{.25em}\noindent
   \makebox[\linewidth][c]{%
@@ -121,10 +143,14 @@
 }
 
 % Pandoc emits ordinary verbatim blocks, including long shell transcripts.
+\newcommand{\SudocodeCodeSize}{\small}
+\newenvironment{SudocodeTranscript}
+  {\renewcommand{\SudocodeCodeSize}{\footnotesize}}
+  {}
 \DefineVerbatimEnvironment{verbatim}{Verbatim}{
   breaklines,
   breakanywhere,
-  fontsize=\small,
+  fontsize=\SudocodeCodeSize,
   baselinestretch=1,
   backgroundcolor=SudocodeCodePaper,
   backgroundcolorpadding=3pt,
@@ -145,13 +171,23 @@
   \fi
 }
 \newsavebox{\FigureBox}
+\newsavebox{\SizedFigureBox}
+% Let a large figure move to the next page even after consecutive headings.
+\newenvironment{SudocodeFigure}
+  {\par\penalty150\addvspace{.45\baselineskip}\centering}
+  {\par\addvspace{.45\baselineskip}\ignorespacesafterend}
+% Pandoc leaves images with explicit dimensions outside \pandocbounded.
+\newenvironment{SudocodeSizedFigure}
+  {\begin{lrbox}{\SizedFigureBox}}
+  {\end{lrbox}\pandocbounded{\usebox{\SizedFigureBox}}\par}
+\newcommand{\SudocodeFigureCaption}{\par\nobreak\smallskip\small}
 \newcommand{\pandocbounded}[1]{%
   \sbox{\FigureBox}{#1}%
   \ifdim\wd\FigureBox>\linewidth
     \sbox{\FigureBox}{\resizebox{\linewidth}{!}{\usebox{\FigureBox}}}%
   \fi
-  \ifdim\dimexpr\ht\FigureBox+\dp\FigureBox\relax>.58\textheight
-    \resizebox{!}{.58\textheight}{\usebox{\FigureBox}}%
+  \ifdim\dimexpr\ht\FigureBox+\dp\FigureBox\relax>.68\textheight
+    \resizebox{!}{.68\textheight}{\usebox{\FigureBox}}%
   \else
     \usebox{\FigureBox}%
   \fi
@@ -169,7 +205,7 @@
   \vspace{.08in}
   {\color{SudocodeScreenRule}\rule{\linewidth}{.6pt}\par}
   \vfill
-  {\fontsize{62}{67}\selectfont\bfseries
+  {\fontsize{62}{67}\selectfont
     \textcolor{SudocodeScreenRed}{0}\kern.12em\textcolor{SudocodeScreenBlue}{1}\par}
   \vspace{.2in}
   {\fontsize{40}{44}\selectfont\bfseries SUDOCODE\par}
@@ -184,7 +220,6 @@
 \end{titlepage}
 \nopagecolor
 
-{\ttfamily\tableofcontents}
 \mainmatter
 \input{build/story.tex}
 \end{document}

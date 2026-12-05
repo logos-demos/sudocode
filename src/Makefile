@@ -5,13 +5,14 @@ PANDOC ?= pandoc
 LATEXMK ?= latexmk
 QPDF ?= qpdf
 OPEN ?= xdg-open
+IMAGE_TRANSCRIPTS ?= 0
 
 .PHONY: build open clean help
 
 build:
-	$(PYTHON) assemble.py
-	$(PANDOC) --from=markdown-yaml_metadata_block-raw_tex-simple_tables-multiline_tables-grid_tables-blank_before_header \
-		--to=latex --top-level-division=chapter --no-highlight --lua-filter=voices.lua \
+	$(PYTHON) assemble.py $(if $(filter 1,$(IMAGE_TRANSCRIPTS)),--image-transcripts)
+	$(PANDOC) --from=markdown+hard_line_breaks-implicit_figures-yaml_metadata_block-raw_tex-simple_tables-multiline_tables-grid_tables-blank_before_header \
+		--to=latex --top-level-division=chapter --no-highlight --lua-filter=voices.lua --lua-filter=navigation.lua \
 		--output=build/story.tex.tmp build/story.md
 	@if cmp -s build/story.tex.tmp build/story.tex; then rm build/story.tex.tmp; else mv build/story.tex.tmp build/story.tex; fi
 	$(LATEXMK) -lualatex -interaction=nonstopmode -halt-on-error -outdir=build/latex -jobname=sudocode master.tex
@@ -33,5 +34,6 @@ clean:
 
 help:
 	@printf '%s\n' 'make [build | open | clean | install | develop | uninstall]'
+	@printf '%s\n' 'make IMAGE_TRANSCRIPTS=1  (show draft OCR/ASCII alongside images)'
 
 -include dictionary.mk

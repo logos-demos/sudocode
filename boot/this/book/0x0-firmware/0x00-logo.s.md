@@ -1,5 +1,14 @@
 
 ![[boot/this/book/include/ld.png]]
+%% book-image-transcript
+```text
+|  +----+
+|       |
+|       |
+|       |
++----   |
+```
+%%
 
 > _In the beginning were the logos._
 > -Book of John, Chapter 1, possible mistranslation.[^1][^2][^3][^4][^5][^6][^7][^8]

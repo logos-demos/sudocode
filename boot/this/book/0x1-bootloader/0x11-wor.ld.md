@@ -23,6 +23,19 @@ jmp a_bit_later
 ```
 
 ![[boot/this/book/include/ld-man-page.png]]
+%% book-image-transcript
+```text
+11/3/71                                             LD (I)
+
+NAME         ld -- link editor
+
+SYNOPSIS     ld [ -usaol ] name1 ]
+
+DESCRIPTION  ld combines several object programs into one;
+             resolves external references; and searches
+             libraries.
+```
+%%
 
 ```
 a_bit_later:

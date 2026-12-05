@@ -60,8 +60,8 @@ A voice of One is heard, proposing the strangest thing of all.
 
 At first the others misunderstand. They hear the suggestion and think this:
 
-|                | On                   | Type     |                                                                     |
-| -------------- | -------------------- | -------- | ------------------------------------------------------------------- |
+|                   | On                            | Type             |                                    |
+| ----------------- | ----------------------------- | ---------------- | ---------------------------------- |
 | /dev/something | /path/to/mount/point | sometype | (A half tuple half dict is stored here, with no name in the header) |
 
 After some back and forth, the One clarifies that they've misunderstood.
