@@ -24,14 +24,25 @@ IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".tif",
 HEADING = re.compile(r" {0,3}(#{1,6}) +(.*?)(?: +#+)?")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 INLINE = re.compile(r"(?<!\\)(!?)\[\[([^]\n]+)\]\]|(?P<fence>`+).*?(?P=fence)")
+GOTO = re.compile(r"\bgoto\s*:?\s*$", re.IGNORECASE)
 FOOTNOTE = re.compile(r"\[\^([^]\n]+)\]")
 SPAN = re.compile(r"</?span(?: [^>]*?)?>", re.IGNORECASE)
 CAPTION = re.compile(r'<span style="display: block; text-align: center; font-style: italic;">(.*?)</span>')
 HTML_IMAGE = re.compile(r'(?i)<img\s+src="([^"]+)"([^>]*)>')
 OBSIDIAN_COMMENT = re.compile(r"%%.*?%%")
 TRANSCRIPT_MARKER = "%% book-image-transcript"
-# These handoffs used to depend on adjacency in the printed reading order.
+# Narrative handoffs written as prose links or implied by the old reading order.
 CONTINUATIONS = {
+    "sys/kernel/Bible.md": "sys/kernel/Authors.md",
+    "sys/kernel/Authors.md": "sys/kernel/Creation.md",
+    "lib/ld.so.md": "sys/kernel/Definition.md",
+    "sys/kernel/Definition.md": "sys/devices/punchlines/1.md",
+    "sys/devices/punchlines/1.md": "sys/devices/responses/1.md",
+    "sys/devices/responses/1.md": "lost+found/fsck.md",
+    "lost+found/fsck.md": "lost+found/1/1.md",
+    "mnt/sinai.md": "lost+found/2/2.md",
+    "sys/class/wakeup/wakeup0.md": "lost+found/2/2.md",
+    "lost+found/4/1.md": "lost+found/4/2.md",
     "lost+found/4/2.md": "lost+found/4/3.md",
     "lost+found/4/3.md": "lost+found/4/4.md",
     "lost+found/4/5.md": "lost+found/5/1.md",
@@ -41,6 +52,7 @@ CONTINUATIONS = {
     "lost+found/5/4.md": "lost+found/5/5.md",
     "lost+found/5/5.md": "etc/begat.d/The Λ.md",
     "etc/group.md": "var/lib/rect.md",
+    "boot/this/book/0x3-userspace/LD.c.md": "boot/this/book/0x3-userspace/0x31-ld.so.md#:wq",
 }
 IMAGE_ALIASES = {
     "zero/include/book/abraham-and-yahweh.png": "yamr/include/book/abraham-and-yahweh.png",
@@ -67,8 +79,9 @@ def print_path(path):
     return "/" + path.removesuffix(".md")
 
 
-def path_code(path):
-    return "`" + print_path(path) + "`"
+def path_code(path, section=""):
+    fragment = "#" + section.replace("`", "").strip() if section else ""
+    return "`" + print_path(path) + fragment + "`"
 
 
 @cache
@@ -184,6 +197,7 @@ class Vault:
         self.figures = {}
         self.missing_embeds = set()
         self.missing_gotos = set()
+        self.explicit_gotos = set()
 
     def resolve(self, target, source):
         normalized = unquote(target).lstrip("/")
@@ -258,7 +272,10 @@ class Vault:
 
     @staticmethod
     def link(label, destination):
-        return f"[{label}](#{destination}){{.print-jump}}"
+        return f"[{label}](#{destination})"
+
+    def path_link(self, path, destination, section=""):
+        return self.link(path_code(path, section), destination) + "{.filepath}"
 
     def image(self, path, width=""):
         if figure := self.figure(path):
@@ -284,7 +301,10 @@ class Vault:
             return f"*Figure unavailable: {label}*"
 
         destination = self.destination(path, section)
-        if goto and not destination:
+        if goto:
+            if destination:
+                self.explicit_gotos.add((source, path))
+                return self.path_link(path, destination, section)
             self.missing_gotos.add((source, reference))
         destination = destination or self.destination(path, "")
         return self.link(label, destination) if destination else label
@@ -321,8 +341,11 @@ class Vault:
             pieces = []
             offset = 0
             for item in INLINE.finditer(line):
-                pieces.append(footnotes(line[offset:item.start()]))
-                goto = re.search(r"\bgoto\s*:?\s*$", line[:item.start()], re.IGNORECASE)
+                prefix = line[offset:item.start()]
+                goto = GOTO.search(prefix) if not item["fence"] and not item[1] else None
+                if goto:
+                    prefix = prefix[:goto.start()] + "Goto: "
+                pieces.append(footnotes(prefix))
                 pieces.append(item[0] if item["fence"] else
                               self.wiki(item, path, f"{anchor}-embed-{index}-{item.start()}", ancestors, goto))
                 offset = item.end()
@@ -356,15 +379,19 @@ def main():
         if note.symlink is not None:
             target = posixpath.normpath(posixpath.join(posixpath.dirname(path), note.symlink))
             if destination := vault.destination(target, ""):
-                output.append(f"Symlink → {vault.link(path_code(target), destination)}")
+                output.append(f"Symlink → {vault.path_link(target, destination)}")
             else:
                 output.append(f"Symlink → `{note.symlink}`")
         else:
             body = vault.render(note.lines, path, note.anchor, (path,))
             output.append(body if body.strip() else "*Empty file*")
-        if path in CONTINUATIONS:
-            target = CONTINUATIONS[path]
-            output.append(f"goto: {vault.link(path_code(target), vault.notes[target].anchor)}")
+        if reference := CONTINUATIONS.get(path):
+            target, _, section = reference.partition("#")
+            if (path, target) not in vault.explicit_gotos:
+                if destination := vault.destination(target, section):
+                    output.append(f"Goto: {vault.path_link(target, destination, section)}")
+                else:
+                    vault.missing_gotos.add((path, reference))
         if path == "README.md":
             output.append("::: {.directory-contents}\n:::")
 

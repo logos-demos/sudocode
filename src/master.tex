@@ -73,12 +73,8 @@
 \urlstyle{same}
 \renewcommand{\contentsname}{Directories}
 
-% A heading's link anchor can precede a page break. Print references link
-% directly to the page that carries the heading, as recorded by \label.
+% The pathname index opens the page recorded by \label.
 \newcommand{\SudocodePageLink}[2]{\hyperlink{page.\getpagerefnumber{#1}}{#2}}
-\DeclareRobustCommand{\SudocodePageRef}[1]{%
-  \texorpdfstring{\nobreakspace(\SudocodePageLink{#1}{\pageref*{#1}})}{}%
-}
 \newenvironment{SudocodePathIndex}
   {\small\ttfamily\setlength{\parskip}{.22em}\raggedright}
   {\par}

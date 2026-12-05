@@ -21,9 +21,9 @@ function Header(header)
 end
 
 function Link(link)
-    if link.classes:includes("print-jump") then
-        local destination = link.target:sub(2)
-        return {link, pandoc.RawInline("latex", "\\SudocodePageRef{" .. destination .. "}")}
+    if link.classes:includes("filepath") then
+        link.content = {pandoc.RawInline("latex", display_path(link.content[1].text))}
+        return link
     end
 end
 

@@ -6,11 +6,12 @@ Run `make` or `make open` from the vault root to build the PDF, copy it to
 
 The build uses Python 3, Pandoc, LuaLaTeX with latexmk, ImageMagick, and qpdf.
 Edit the manuscript in the vault. The PDF opens with the full root README and
-then prints the Markdown files in case-insensitive pathname order. The
-directory contents and full pathname index give print readers page numbers.
-Wiki links jump to files and headings in the PDF and carry their destination
-page numbers in print. `assemble.py` supplies the few narrative handoffs
-that used to depend on adjacent pages.
+then prints the Markdown files in case-insensitive pathname order. Use the
+directory contents and pathname index to look up pages in print. Wiki links
+jump to files and headings in the PDF. Narrative jumps display the full
+destination as `Goto: /path/name`, with `#Heading` for jumps within a file.
+`assemble.py` adds that line for narrative handoffs conveyed by prose links or
+the old reading order.
 
 The build preserves meaningful single newlines in the manuscript. Centered
 figures respect the available width and height and honor numeric Obsidian
