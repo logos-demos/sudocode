@@ -1,7 +1,7 @@
 # PDF build
 
-Run `make` or `make open` from the vault root to build the PDF, copy it to
-`src/sudocode.pdf`, and open that copy in the default PDF viewer. Run
+Run `make pdf` from the vault root to build `src/sudocode.pdf`. Run `make`
+or `make open-pdf` to build and open it in the default PDF viewer. Run
 `make clean` to clear `src/build`.
 
 The build uses Python 3, Pandoc, LuaLaTeX with latexmk, ImageMagick, and qpdf.

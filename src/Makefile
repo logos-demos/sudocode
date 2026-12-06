@@ -7,9 +7,12 @@ QPDF ?= qpdf
 OPEN ?= xdg-open
 IMAGE_TRANSCRIPTS ?= 0
 
-.PHONY: build open clean help
+.PHONY: build build-pdf open clean help
 
-build:
+build: build-pdf
+	$(OPEN) sudocode.pdf
+
+build-pdf:
 	$(PYTHON) assemble.py $(if $(filter 1,$(IMAGE_TRANSCRIPTS)),--image-transcripts)
 	$(PANDOC) --from=markdown+hard_line_breaks-implicit_figures-yaml_metadata_block-raw_tex-simple_tables-multiline_tables-grid_tables-blank_before_header \
 		--to=latex --top-level-division=chapter --no-highlight --lua-filter=voices.lua --lua-filter=navigation.lua \
@@ -25,7 +28,6 @@ build:
 		cp build/sudocode.pdf sudocode.pdf.tmp && \
 		mv sudocode.pdf.tmp sudocode.pdf; \
 	fi
-	$(OPEN) sudocode.pdf
 
 open: build
 
