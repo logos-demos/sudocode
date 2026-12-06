@@ -19,6 +19,9 @@
 \usepackage{hyperref}
 \usepackage{bookmark}
 
+% Pandoc gives unnumbered longtables their own caption type.
+\newcounter{none}
+
 \directlua{
   luaotfload.add_fallback("sudocode", {
     "FreeSerif:mode=harf",

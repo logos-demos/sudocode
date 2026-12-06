@@ -4,7 +4,4 @@ targets := build open clean help install develop uninstall
 $(targets):
 	$(MAKE) -C src $@
 
-pdf:
-	$(MAKE) -C src build-pdf
-
-open-pdf: open
+pdf open-pdf: open
