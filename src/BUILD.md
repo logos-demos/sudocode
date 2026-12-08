@@ -6,7 +6,7 @@ or `make open-pdf` to build and open it in the default PDF viewer. Run
 
 Run `make short` to build and open `src/sudocode-short.pdf`. It follows
 the manuscript's handoffs from the README through lost+found and
-`/etc/group`, ending with the opening epigraph at `/root/bin/sleep`.
+`/etc/group`, then ends after the complete `/root/bin/sleep` scene.
 
 Run `make publish` from the vault root to build the vectorized PDF and
 checked EPUB in `runtime/`. Set `PUBLISH_EBOOK=0` for the PDF alone. Run

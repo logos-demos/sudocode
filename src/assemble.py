@@ -7,7 +7,6 @@ from collections import defaultdict
 from dataclasses import dataclass
 from functools import cache
 from hashlib import sha256
-from itertools import takewhile
 from pathlib import Path
 import os
 import posixpath
@@ -199,12 +198,6 @@ class Vault:
             self.notes[path] = Note(anchor, lines, headings, symlink)
 
         self.edition = self.short_order() if short else self.notes
-        if short:
-            # Keep the threshold of the scene, before its dialogue begins.
-            ending = self.notes[SHORT_END]
-            ending.lines = tuple(takewhile(lambda pair: not pair[1] and
-                                           (not pair[0].strip() or pair[0].startswith(">")), ending.lines))
-            ending.headings = {}
 
         self.figures = {}
         self.missing_embeds = set()
@@ -341,7 +334,7 @@ class Vault:
                 if image := self.image(path, alias + "px" if alias.isdecimal() else ""):
                     return image
             elif path and path not in ancestors:
-                lines = self.notes[path].lines if path == SHORT_END else note_lines(path, self.transcripts)
+                lines = note_lines(path, self.transcripts)
                 return "\n\n" + self.render(lines, path, anchor, (*ancestors, path)) + "\n\n"
             self.missing_embeds.add((source, reference))
             return f"*Figure unavailable: {label}*"
@@ -409,7 +402,7 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--image-transcripts", action="store_true",
                         help="show draft transcriptions alongside their original images")
-    parser.add_argument("--short", action="store_true", help="follow the reading path to /root/bin/sleep")
+    parser.add_argument("--short", action="store_true", help="follow the reading path through /root/bin/sleep")
     parser.add_argument("--build-dir", type=Path, default=BUILD, help="directory for the manuscript and figures")
     args = parser.parse_args()
     vault = Vault(args.image_transcripts, args.build_dir, args.short)
@@ -433,8 +426,7 @@ def main():
                 output.append(f"Symlink → `{note.symlink}`")
         else:
             body = vault.render(note.lines, path, note.anchor, (path,))
-            if body.strip() or not (args.short and path == SHORT_END):
-                output.append(body if body.strip() else "*Empty file*")
+            output.append(body if body.strip() else "*Empty file*")
         if reference := CONTINUATIONS.get(path):
             target, _, section = reference.partition("#")
             if (path, target) not in vault.explicit_gotos:
