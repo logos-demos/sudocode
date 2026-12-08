@@ -59,7 +59,8 @@
 \definecolor{SudocodeScreenRed}{HTML}{FF7581}
 \definecolor{SudocodeScreenBlue}{HTML}{88B4FF}
 
-\graphicspath{{build/}}
+\providecommand{\SudocodeBuildDir}{build}
+\graphicspath{{\SudocodeBuildDir/}}
 \setlength{\parskip}{.39em plus .14em minus .08em}
 \setlength{\parindent}{0pt}
 \setlength{\headheight}{22pt}
@@ -220,5 +221,5 @@
 \nopagecolor
 
 \mainmatter
-\input{build/story.tex}
+\input{\SudocodeBuildDir/story.tex}
 \end{document}

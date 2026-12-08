@@ -7,6 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from functools import cache
 from hashlib import sha256
+from itertools import takewhile
 from pathlib import Path
 import os
 import posixpath
@@ -14,12 +15,14 @@ import re
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unicodedata
 from urllib.parse import unquote
 
 
 VAULT = Path(__file__).resolve().parent.parent
 BUILD = Path(__file__).resolve().parent / "build"
+SHORT_END = "root/bin/sleep.md"
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".tif", ".tiff", ".avif", ".pdf"}
 HEADING = re.compile(r" {0,3}(#{1,6}) +(.*?)(?: +#+)?")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
@@ -161,13 +164,14 @@ class Note:
 
 
 class Vault:
-    def __init__(self, transcripts=False):
+    def __init__(self, transcripts=False, build=BUILD, short=False):
         self.transcripts = transcripts
+        self.build = build
         self.files = {}
         self.names = defaultdict(list)
         for parent, directories, names in os.walk(VAULT):
             directories[:] = [name for name in sorted(directories) if not name.startswith(".")
-                              and not (Path(parent) == VAULT and name in {"src", "compilation"})]
+                              and not (Path(parent) == VAULT and name in {"src", "compilation", "runtime"})]
             for name in sorted(names):
                 path = (Path(parent) / name).relative_to(VAULT)
                 if path.suffix.lower() not in IMAGE_TYPES | {".md"}:
@@ -193,6 +197,14 @@ class Vault:
                 if not code and (match := HEADING.fullmatch(line)):
                     headings.setdefault(heading_key(match[2]), f"{anchor}-heading-{index}")
             self.notes[path] = Note(anchor, lines, headings, symlink)
+
+        self.edition = self.short_order() if short else self.notes
+        if short:
+            # Keep the threshold of the scene, before its dialogue begins.
+            ending = self.notes[SHORT_END]
+            ending.lines = tuple(takewhile(lambda pair: not pair[1] and
+                                           (not pair[0].strip() or pair[0].startswith(">")), ending.lines))
+            ending.headings = {}
 
         self.figures = {}
         self.missing_embeds = set()
@@ -233,8 +245,35 @@ class Vault:
                 return closest[0]
         return None
 
+    def next_notes(self, path):
+        for line, code in self.notes[path].lines:
+            if code:
+                continue
+            offset = 0
+            for item in INLINE.finditer(line):
+                if not item["fence"] and not item[1] and GOTO.search(line[offset:item.start()]):
+                    target = item[2].partition("|")[0].partition("#")[0]
+                    if (resolved := self.resolve(target, path)) in self.notes:
+                        yield resolved
+                offset = item.end()
+        if reference := CONTINUATIONS.get(path):
+            yield reference.partition("#")[0]
+
+    def short_order(self):
+        order = {}
+        pending = ["README.md"]
+        while pending:
+            path = pending.pop()
+            if path in order:
+                continue
+            order[path] = self.notes[path]
+            if path == SHORT_END:
+                return order
+            pending.extend(reversed(list(self.next_notes(path))))
+        raise SystemExit(f"The reading path does not reach {print_path(SHORT_END)}.")
+
     def destination(self, path, section):
-        if note := self.notes.get(path):
+        if note := self.edition.get(path):
             return note.headings.get(heading_key(section)) if section else note.anchor
         return None
 
@@ -249,24 +288,24 @@ class Vault:
                      ".jpg" if header.startswith(b"\xff\xd8\xff") else
                      ".pdf" if header.startswith(b"%PDF-") else None)
         name = "print-" + sha256(path.encode()).hexdigest()[:16] + (extension or ".png")
-        target = BUILD / "images" / name
+        target = self.build / "images" / name
         if not target.exists() or target.stat().st_mtime_ns < source.stat().st_mtime_ns:
-            temporary = target.with_suffix(".tmp")
-            if extension == ".pdf":
-                shutil.copyfile(source, temporary)
-            else:
-                format_name = "jpeg" if extension == ".jpg" else "png"
-                conversion = subprocess.run(
-                    ["magick", "-limit", "thread", "2", str(source) + "[0]", "-resize",
-                     "2200x2200>", "-strip", "-quality", "88", f"{format_name}:{temporary}"],
-                    capture_output=True, text=True,
-                )
-                if conversion.returncode:
-                    temporary.unlink(missing_ok=True)
-                    print(f"{path}: {conversion.stderr.strip()}", file=sys.stderr)
-                    self.figures[path] = None
-                    return None
-            temporary.replace(target)
+            with TemporaryDirectory(dir=target.parent) as staging:
+                temporary = Path(staging) / name
+                if extension == ".pdf":
+                    shutil.copyfile(source, temporary)
+                else:
+                    format_name = "jpeg" if extension == ".jpg" else "png"
+                    conversion = subprocess.run(
+                        ["magick", "-limit", "thread", "2", str(source) + "[0]", "-resize",
+                         "2200x2200>", "-strip", "-quality", "88", f"{format_name}:{temporary}"],
+                        capture_output=True, text=True,
+                    )
+                    if conversion.returncode:
+                        print(f"{path}: {conversion.stderr.strip()}", file=sys.stderr)
+                        self.figures[path] = None
+                        return None
+                temporary.replace(target)
         self.figures[path] = "images/" + name
         return self.figures[path]
 
@@ -276,6 +315,13 @@ class Vault:
 
     def path_link(self, path, destination, section=""):
         return self.link(path_code(path, section), destination) + "{.filepath}"
+
+    def goto(self, path, section):
+        if destination := self.destination(path, section):
+            return self.path_link(path, destination, section)
+        if path in self.notes and path not in self.edition:
+            return path_code(path, section)
+        return None
 
     def image(self, path, width=""):
         if figure := self.figure(path):
@@ -295,16 +341,16 @@ class Vault:
                 if image := self.image(path, alias + "px" if alias.isdecimal() else ""):
                     return image
             elif path and path not in ancestors:
-                lines = note_lines(path, self.transcripts)
+                lines = self.notes[path].lines if path == SHORT_END else note_lines(path, self.transcripts)
                 return "\n\n" + self.render(lines, path, anchor, (*ancestors, path)) + "\n\n"
             self.missing_embeds.add((source, reference))
             return f"*Figure unavailable: {label}*"
 
         destination = self.destination(path, section)
         if goto:
-            if destination:
+            if jump := self.goto(path, section):
                 self.explicit_gotos.add((source, path))
-                return self.path_link(path, destination, section)
+                return jump
             self.missing_gotos.add((source, reference))
         destination = destination or self.destination(path, "")
         return self.link(label, destination) if destination else label
@@ -363,11 +409,14 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--image-transcripts", action="store_true",
                         help="show draft transcriptions alongside their original images")
-    vault = Vault(parser.parse_args().image_transcripts)
-    (BUILD / "images").mkdir(parents=True, exist_ok=True)
+    parser.add_argument("--short", action="store_true", help="follow the reading path to /root/bin/sleep")
+    parser.add_argument("--build-dir", type=Path, default=BUILD, help="directory for the manuscript and figures")
+    args = parser.parse_args()
+    vault = Vault(args.image_transcripts, args.build_dir, args.short)
+    (vault.build / "images").mkdir(parents=True, exist_ok=True)
     output = []
     directory = None
-    for path, note in vault.notes.items():
+    for path, note in vault.edition.items():
         parent, _, _ = path.partition("/")
         if path == "README.md":
             output.append(f"# {path_code(path)} {{#{note.anchor} .filepath}}")
@@ -384,23 +433,28 @@ def main():
                 output.append(f"Symlink → `{note.symlink}`")
         else:
             body = vault.render(note.lines, path, note.anchor, (path,))
-            output.append(body if body.strip() else "*Empty file*")
+            if body.strip() or not (args.short and path == SHORT_END):
+                output.append(body if body.strip() else "*Empty file*")
         if reference := CONTINUATIONS.get(path):
             target, _, section = reference.partition("#")
             if (path, target) not in vault.explicit_gotos:
-                if destination := vault.destination(target, section):
-                    output.append(f"Goto: {vault.path_link(target, destination, section)}")
+                if jump := vault.goto(target, section):
+                    output.append(f"Goto: {jump}")
                 else:
                     vault.missing_gotos.add((path, reference))
         if path == "README.md":
             output.append("::: {.directory-contents}\n:::")
 
-    index = [f"[`{print_path(path)}`](#{note.anchor})" for path, note in vault.notes.items()]
-    output.extend(["# Pathname index {#pathname-index}", "::: {.pathname-index}\n" + "\n".join(index) + "\n:::"])
+    if not args.short:
+        index = [f"[`{print_path(path)}`](#{note.anchor})" for path, note in vault.edition.items()]
+        output.extend(["# Pathname index {#pathname-index}", "::: {.pathname-index}\n" + "\n".join(index) + "\n:::"])
     if vault.missing_gotos:
         missing = "\n".join(f"{source}: {target}" for source, target in sorted(vault.missing_gotos))
         raise SystemExit(f"Could not resolve goto destinations:\n{missing}")
-    (BUILD / "story.md").write_text("\n\n".join(output) + "\n", encoding="utf-8")
+    with TemporaryDirectory(dir=vault.build) as staging:
+        manuscript = Path(staging) / "story.md"
+        manuscript.write_text("\n\n".join(output) + "\n", encoding="utf-8")
+        manuscript.replace(vault.build / "story.md")
     for source, target in sorted(vault.missing_embeds):
         print(f"{source}: could not embed {target}", file=sys.stderr)
 
