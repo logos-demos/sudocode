@@ -10,9 +10,9 @@ the manuscript's handoffs from the README through lost+found and
 
 Run `make publish` from the vault root to build the vectorized PDF and
 checked EPUB in `runtime/`. Set `PUBLISH_EBOOK=0` for the PDF alone. Run
-`make ebook` for the checked EPUB alone. These targets locate the Root
-Enterprise `book-release` tool or fetch a shallow Root Enterprise checkout
-into `src/root-enterprise`. Set `BOOK_RELEASE` to use another copy of the tool.
+`make ebook` for the checked EPUB alone. These targets locate the Logos Demos
+`book-release` tool or fetch a shallow checkout into `src/logos-demos`.
+Set `BOOK_RELEASE` to use another copy of the tool.
 The vectorized PDF uses Ghostscript and Poppler. EPUB builds use EPUBCheck.
 
 The build uses Python 3, Pandoc, LuaLaTeX with latexmk, ImageMagick, and qpdf.

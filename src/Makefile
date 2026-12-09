@@ -7,8 +7,8 @@ QPDF ?= qpdf
 OPEN ?= xdg-open
 IMAGE_TRANSCRIPTS ?= 0
 PUBLISH_EBOOK ?= 1
-BOOK_RELEASE ?= $(or $(firstword $(wildcard $(ROOT)/bin/book-release ../../../../bin/book-release)),root-enterprise/bin/book-release)
-BOOK_RELEASE_REPO ?= https://github.com/thedynamiclinker/the-root-enterprise.git
+BOOK_RELEASE ?= $(or $(firstword $(wildcard $(ROOT)/src/logos-demos/logos-demos/bin/book-release ../../logos-demos/bin/book-release)),logos-demos/bin/book-release)
+BOOK_RELEASE_REPO ?= https://github.com/logos-demos/logos-demos.git
 MARKDOWN := markdown+hard_line_breaks-implicit_figures-yaml_metadata_block-raw_tex-simple_tables-multiline_tables-grid_tables-blank_before_header
 TRANSCRIPTS := $(if $(filter 1,$(IMAGE_TRANSCRIPTS)),--image-transcripts)
 
@@ -52,11 +52,11 @@ build-pdf short-pdf:
 
 open: build
 
-root-enterprise/bin/book-release:
-	@if test -d root-enterprise; then \
-		git -C root-enterprise pull --ff-only; \
+logos-demos/bin/book-release:
+	@if test -d logos-demos; then \
+		git -C logos-demos pull --ff-only; \
 	else \
-		git clone --depth 1 --branch master -- "$(BOOK_RELEASE_REPO)" root-enterprise; \
+		git clone --depth 1 --branch master -- "$(BOOK_RELEASE_REPO)" logos-demos; \
 	fi
 	@test -x "$@"
 
