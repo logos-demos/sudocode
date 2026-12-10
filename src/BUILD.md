@@ -9,13 +9,25 @@ the manuscript's handoffs from the README through lost+found and
 `/etc/group`, then ends after the complete `/root/bin/sleep` scene.
 
 Run `make publish` from the vault root to build the vectorized PDF and
-checked EPUB in `runtime/`. Set `PUBLISH_EBOOK=0` for the PDF alone. Run
+checked EPUB in `runtime/` and the short-edition KDP paperback pair in
+`pub/kdp/`. Set `PUBLISH_EBOOK=0` to skip the EPUB. Run
 `make ebook` for the checked EPUB alone. These targets locate the Logos Demos
 `book-release` tool or fetch a shallow checkout into `src/logos-demos`.
 Set `BOOK_RELEASE` to use another copy of the tool.
 The vectorized PDF uses Ghostscript and Poppler. EPUB builds use EPUBCheck.
 
+Run `make publish-kdp` for just the short-edition paperback pair. The 6 × 9
+inch no-bleed interior insets the title-page artwork. The cover uses a ⅛ inch
+bleed and a spine sized from the outlined interior. The default is
+`KDP_PAPER=premium-color`. Choose `standard-color`,
+`white`, or `cream` if that matches the KDP print setup. To package an existing
+outlined interior, pass `COVER_INTERIOR=/path/to/interior.pdf`. Run `make cover`
+to render a standalone wrap in `src/build/` from the packaged or built short
+edition. Pass `COVER_INTERIOR` for a different interior and `COVER_OUTPUT`
+for a different destination. The cover artwork is in `pub/covers/sudocode.tex`.
+
 The build uses Python 3, Pandoc, LuaLaTeX with latexmk, ImageMagick, and qpdf.
+The cover uses the TikZ and adjustbox LaTeX packages.
 Edit the manuscript in the vault. The PDF opens with the full root README and
 then prints the Markdown files in case-insensitive pathname order. Use the
 directory contents and pathname index to look up pages in print. Wiki links

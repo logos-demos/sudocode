@@ -197,9 +197,19 @@
 \color{SudocodeInk}
 \frontmatter
 \begin{titlepage}
-  \pagecolor{SudocodeScreen}
   \color{SudocodeScreenText}
   \ttfamily\raggedright
+  \ifdefined\SudocodePrint
+    % Keep the terminal artwork inside the no-bleed print margins.
+    \AddToHookNext{shipout/background}{%
+      \put(\dimexpr1in+\oddsidemargin\relax,\dimexpr.6in-\paperheight\relax){%
+        \color{SudocodeScreen}%
+        \rule{\textwidth}{\dimexpr\paperheight-1.2in\relax}}}%
+    \setlength{\leftskip}{.30in}%
+    \addtolength{\linewidth}{-.60in}%
+  \else
+    \pagecolor{SudocodeScreen}%
+  \fi
   \vspace*{.4in}
   {\small /boot/this/book\par}
   \vspace{.08in}

@@ -1,0 +1,67 @@
+% The terminal palette, 01 mark, and prompt follow src/master.tex's title page.
+% src/kdp_cover.py supplies the spread size and panel positions in PDF points.
+\documentclass{article}
+\usepackage[paperwidth=\CoverWidth,paperheight=\CoverHeight,margin=0pt]{geometry}
+\usepackage[cmyk]{xcolor}
+\usepackage{graphicx,adjustbox,tikz,fontspec}
+\pagestyle{empty}
+\IfFontExistsTF{IBM Plex Mono}
+  {\setmainfont{IBM Plex Mono}}
+  {\setmainfont{Latin Modern Mono}}
+
+\definecolor{Screen}{cmyk}{0.66,0.54,0.40,0.86}
+\definecolor{Foreground}{cmyk}{0.02,0.01,0,0}
+\definecolor{Secondary}{cmyk}{0.13,0.08,0.04,0.16}
+\definecolor{Rule}{cmyk}{0.46,0.36,0.25,0.49}
+\definecolor{Pink}{cmyk}{0,0.60,0.38,0}
+\definecolor{Blue}{cmyk}{0.47,0.25,0,0}
+
+\newcommand{\ScreenType}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\BootMark}{\textcolor{Pink}{0}\kern.09em\textcolor{Blue}{1}}
+
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay,x=1bp,y=1bp,
+  every node/.style={text=Foreground,inner sep=0pt,outer sep=0pt}]
+  \fill[Screen] ([xshift=-1bp,yshift=-1bp]current page.south west)
+    rectangle ([xshift=1bp,yshift=1bp]current page.north east);
+  \coordinate (back) at ([xshift=9bp,yshift=9bp]current page.south west);
+  \coordinate (front) at ([xshift=\CoverFrontLeft,yshift=9bp]current page.south west);
+  \coordinate (spine) at ([xshift=\CoverSpineCenter]current page.west);
+
+  \begin{scope}[shift={(front)}]
+    \node[anchor=base west,text=Secondary] at (48,572)
+      {\ScreenType{12}{15}/boot/this/book};
+    \draw[Rule,line width=.7bp] (48,552) -- (384,552);
+    \node[anchor=base west] at (46,355) {\ScreenType{86}{90}\BootMark};
+    \node[anchor=base west] at (46,276) {\ScreenType{65}{69}\bfseries SUDOCODE};
+    \node[anchor=base west] at (48,239) {\ScreenType{21}{25}The Book of Roots};
+    \draw[Rule,line width=.7bp] (48,100) -- (384,100);
+    \node[anchor=base west,text=Secondary] at (48,76)
+      {\ScreenType{12}{15}root@world \textasciitilde\ \textcolor{Pink}{\#} sudo code};
+    \fill[Blue] (226,75) rectangle (233,86);
+  \end{scope}
+
+  \begin{scope}[shift={(back)}]
+    \node[anchor=base west,text=Secondary] at (48,572)
+      {\ScreenType{12}{15}README.md};
+    \draw[Rule,line width=.7bp] (48,552) -- (384,552);
+    \fill[Pink] (48,500) rectangle (59,502);
+    \fill[Blue] (63,500) rectangle (74,502);
+    \node[anchor=base west,align=left,font=\ScreenType{30}{35}\bfseries] at (48,412)
+      {Welcome to the\\company handbook.};
+    \node[anchor=base west,align=left,text=Secondary,font=\ScreenType{14}{22}] at (48,327)
+      {You're here because you're a developer.\\That's what we are too.};
+    \node[anchor=base west,align=left,text=Secondary,font=\ScreenType{14}{22}] at (48,229)
+      {Life as a developer can be confusing.\\
+        Our people have a culture, a language,\\and a history, but no home.};
+    % Keep the lower right clear for the 2 x 1.2 in KDP barcode.
+    \draw[Rule,line width=.7bp] (48,124) -- (384,124);
+  \end{scope}
+
+  \ifnum\CoverPrintedPages>79\relax
+    \node at (spine) {\adjustbox{max width=\CoverSpineSafeWidth}{%
+      \rotatebox{270}{\ScreenType{23}{27}\BootMark\quad\textbf{SUDOCODE}}}};
+  \fi
+\end{tikzpicture}
+\null
+\end{document}
