@@ -35,17 +35,18 @@ def run(*command, cwd=None, env=SUBPROCESS_ENV, input=None):
 
 def readme_tex(path):
     markdown = path.read_text(encoding="utf-8-sig")
-    # Keep the terminal image's words without putting the prompt on the cover.
+    # Set the terminal transcript in type so the wrap stays vector-only.
     markdown = re.sub(
         r"(?ms)^!\[\[[^\]\n]+\]\]\n%% book-image-transcript\n```text\n(.*?)\n```\n%%$",
-        lambda match: "\n\n".join(
-            f"`{line}`" for line in re.sub(r"(?m)^~ #[ \t]*", "", match[1]).splitlines()
-        ) + "\n",
+        lambda match: "\n\n".join(f"`{line}`" for line in match[1].splitlines()) + "\n",
         markdown,
     )
     markdown = re.sub(r"(?ms)^%%.*?^%%$", "", markdown)
     latex = run("pandoc", "--from=markdown+wikilinks_title_after_pipe-raw_tex",
                 "--to=latex", input=markdown)
+    latex = re.sub(r"(?m)^\\texttt\{\\textasciitilde\{\}\\ \\#\\ (.*)\}$",
+                   r"\\ReadmePrompt{\1}", latex)
+    latex = re.sub(r"(?m)^\{(The Book of (?:Roots|Users))\}$", r"\\ReadmeSubtitle{\1}", latex)
     return latex.replace(r"\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}",
                          r"\ReadmeSectionBreak")
 

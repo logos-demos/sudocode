@@ -5,18 +5,32 @@
 \usepackage{graphicx,adjustbox,tikz,fontspec}
 \input{ld-logo.tex}
 \pagestyle{empty}
+\IfFontExistsTF{Libertinus Serif}
+  {\setmainfont{Libertinus Serif}}
+  {\setmainfont{Latin Modern Roman}}
 \IfFontExistsTF{IBM Plex Mono}
-  {\setmainfont{IBM Plex Mono}\setmonofont{IBM Plex Mono}}
-  {\setmainfont{Latin Modern Mono}\setmonofont{Latin Modern Mono}}
+  {\setmonofont{IBM Plex Mono}}
+  {\setmonofont{Latin Modern Mono}}
 
 \definecolor{Screen}{cmyk}{0.66,0.54,0.40,0.86}
+\definecolor{Terminal}{cmyk}{0.58,0.49,0.39,0.69}
 \definecolor{Foreground}{cmyk}{0.02,0.01,0,0}
 \definecolor{Secondary}{cmyk}{0.13,0.08,0.04,0.16}
 \definecolor{Red}{cmyk}{0,0.80,0.71,0}
 
 \newcommand{\CoverType}[2]{\fontsize{#1}{#2}\selectfont}
 \newcommand{\href}[2]{#2}
-\newcommand{\ReadmeSectionBreak}{\par\penalty-150\vskip 4bp plus 1bp minus 1bp\relax}
+\newcommand{\ReadmePrompt}[1]{%
+  \par\begingroup\setlength{\fboxsep}{4bp}%
+  \centerline{\colorbox{Terminal}{\hskip3bp\ttfamily\strut\textasciitilde\ \textcolor{Red}{\#}\ #1\hskip3bp}}%
+  \endgroup\par\nobreak
+}
+\newcommand{\ReadmeSubtitle}[1]{\par\centerline{\itshape #1}\par\nobreak}
+\newcommand{\ReadmeSectionBreak}{%
+  \par\penalty-150\vskip 2bp
+  \nointerlineskip\centerline{\textcolor{Secondary}{\rule{24bp}{.35bp}}}%
+  \nointerlineskip\nobreak\vskip 2bp
+}
 \newlength\PanelWidth
 \newlength\PanelHeight
 \newlength\LogoHeight
@@ -25,15 +39,20 @@
 \setlength\LogoHeight{.086\PanelHeight}
 \newbox\ReadmeTop
 \newbox\ReadmeRest
+\newbox\ReadmeQuote
 
 \begin{document}
 \setbox\ReadmeRest=\vbox{%
-  \hsize=.86\PanelWidth
+  \hsize=.876\PanelWidth
   \raggedright
-  \parskip=1.8bp plus .6bp minus .5bp
-  \color{Foreground}\CoverType{8.4bp}{9.4bp}
+  \parskip=3.4bp plus .6bp minus .5bp
+  \color{Foreground}\CoverType{9bp}{9.8bp}
   \interlinepenalty=10000
-  \renewenvironment{quote}{\par\leftskip=10bp}{\par}
+  \renewenvironment{quote}{%
+    \par\setbox\ReadmeQuote=\vbox\bgroup\advance\hsize by -10bp\relax
+  }{%
+    \par\egroup\noindent\hbox{{\color{Secondary}\vrule width .7bp}\hskip9.3bp\box\ReadmeQuote}\par
+  }
   \input{readme.tex}\par
 }
 % The README starts at 93.6% of trim height with room down to 54.5%.
@@ -46,7 +65,7 @@
 \fi
 
 \begin{tikzpicture}[remember picture,overlay,x=\PanelWidth,y=\PanelHeight,
-  every node/.style={text=Foreground,inner sep=0pt,outer sep=0pt}]
+  every node/.style={text=Foreground,font=\ttfamily,inner sep=0pt,outer sep=0pt}]
   \fill[Screen] ([xshift=-1bp,yshift=-1bp]current page.south west)
     rectangle ([xshift=1bp,yshift=1bp]current page.north east);
   \coordinate (back) at ([xshift=\CoverBleed,yshift=\CoverBleed]current page.south west);
@@ -54,18 +73,18 @@
   \coordinate (spine) at ([xshift=\CoverSpineCenter,yshift=\CoverBleed]current page.south west);
 
   \begin{scope}[shift={(front)}]
-    \node[anchor=west] at (.080,.893) {\LD[\LogoHeight]};
-    \node[anchor=base west] at (.080,.743) {\CoverType{68bp}{72bp}\bfseries Sudocode};
-    \node[anchor=base west,text=Secondary] at (.085,.253)
+    \node at (.5,.893) {\LD[\LogoHeight]};
+    \node[anchor=base] at (.5,.743) {\CoverType{68bp}{72bp}\bfseries Sudocode};
+    \node[anchor=base,text=Secondary] at (.5,.253)
       {\CoverType{18bp}{22bp}\CoverVolumeLabel};
-    \node[anchor=base west,text=Red] at (.080,.126)
+    \node[anchor=base,text=Red] at (.5,.126)
       {\CoverType{83bp}{88bp}\SudocodePrefix};
   \end{scope}
 
   \begin{scope}[shift={(back)}]
-    \node[anchor=base west] at (.072,.955) {\CoverType{17bp}{20bp}\bfseries README};
-    \node[anchor=north west] at (.072,.936) {\box\ReadmeTop};
-    \node[anchor=north west] at (.072,.457) {\box\ReadmeRest};
+    \node[anchor=base west] at (.062,.955) {\CoverType{17bp}{20bp}\bfseries README};
+    \node[anchor=north west] at (.062,.936) {\box\ReadmeTop};
+    \node[anchor=north west] at (.062,.457) {\box\ReadmeRest};
   \end{scope}
 
   \ifnum\CoverPrintedPages>79\relax

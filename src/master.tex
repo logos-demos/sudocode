@@ -58,9 +58,6 @@
 \definecolor{SudocodeBlue}{HTML}{1C51A6}
 \definecolor{SudocodeCodePaper}{HTML}{F0F3F7}
 \definecolor{SudocodeLine}{HTML}{CFD5DF}
-\definecolor{SudocodeScreen}{HTML}{101319}
-\definecolor{SudocodeScreenText}{HTML}{F3F4F7}
-\definecolor{SudocodeScreenRed}{HTML}{EF5E5D}
 
 \providecommand{\SudocodeBuildDir}{build}
 \providecommand{\SudocodeVolumeLabel}{Volume 1: 0}
@@ -202,30 +199,19 @@
 \color{SudocodeInk}
 \frontmatter
 \begin{titlepage}
-  \color{SudocodeScreenText}
   \ttfamily\centering
-  \ifdefined\SudocodePrint
-    % Keep the terminal artwork inside the no-bleed print margins.
-    \AddToHookNext{shipout/background}{%
-      \put(\dimexpr1in+\oddsidemargin\relax,\dimexpr.6in-\paperheight\relax){%
-        \color{SudocodeScreen}%
-        \rule{\textwidth}{\dimexpr\paperheight-1.2in\relax}}}%
-  \else
-    \pagecolor{SudocodeScreen}%
-  \fi
   \vspace*{.65in}
   {\LD[.46in]\par}
   \vspace{.56in}
   {\fontsize{48}{52}\selectfont\bfseries Sudocode\par}
   \vspace{.20in}
-  {\large\textasciitilde\ \#\par}
+  {\large\textasciitilde\ \textcolor{SudocodeRed}{\#}\par}
   \vfill
   {\large \SudocodeVolumeLabel\par}
   \vspace{.15in}
-  {\fontsize{72}{76}\selectfont\color{SudocodeScreenRed}\SudocodePrefix\par}
+  {\fontsize{72}{76}\selectfont\color{SudocodeRed}\SudocodePrefix\par}
   \vspace*{.72in}
 \end{titlepage}
-\nopagecolor
 
 \mainmatter
 \input{\SudocodeBuildDir/story.tex}

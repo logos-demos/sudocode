@@ -143,7 +143,7 @@ endif
 build-pdf print-interior: story-tex
 build-pdf: reading-pdf := $(book).pdf
 print-interior: book := $(print-book)
-print-interior: print-options := \def\SudocodePrint{}\def\SudocodeTrimWidth{$(trim-width)in}\def\SudocodeTrimHeight{$(trim-height)in}
+print-interior: print-options := \def\SudocodeTrimWidth{$(trim-width)in}\def\SudocodeTrimHeight{$(trim-height)in}
 print-interior: print-options += $(if $(filter lulu,$(PUBLISHER)),\def\SudocodeGutter{1.25in})
 tex-options = -usepretex='\def\SudocodeBuildDir{$(output)}\def\SudocodeVolumeLabel{$(volume-label)}\def\SudocodePrefix{$(prefix)}$(print-options)'
 
