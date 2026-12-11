@@ -6,6 +6,12 @@ local function whitespace(inline)
     return inline.t == "Space" or line_break(inline)
 end
 
+local voice_macros = {
+    ["0:"] = "SudocodeVoiceZero",
+    ["1:"] = "SudocodeVoiceOne",
+    ["2:"] = "SudocodeVoiceTwo",
+}
+
 local function layout_paragraph(paragraph)
     local blocks = pandoc.Blocks{}
     local text = pandoc.Inlines{}
@@ -51,10 +57,9 @@ local function layout_paragraph(paragraph)
             flush_text()
             blocks:insert(pandoc.Plain{item})
         elseif #text > 0 or not whitespace(item) then
-            if at_start and item.t == "Str" and item.text == "0:" then
-                item = pandoc.RawInline("latex", "\\SudocodeVoiceZero{0:}")
-            elseif at_start and item.t == "Str" and item.text == "1:" then
-                item = pandoc.RawInline("latex", "\\SudocodeVoiceOne{1:}")
+            local voice = at_start and item.t == "Str" and voice_macros[item.text]
+            if voice then
+                item = pandoc.RawInline("latex", "\\" .. voice .. "{" .. item.text .. "}")
             end
             at_start = line_break(item) or at_start and item.t == "Space"
             text:insert(item)
@@ -63,10 +68,6 @@ local function layout_paragraph(paragraph)
     end
     flush_text()
     return blocks
-end
-
-local function horizontal_rule()
-    return pandoc.RawBlock("latex", "\\SudocodeRule")
 end
 
 local function format_code(block)
@@ -120,6 +121,6 @@ local function balance_table(table)
 end
 
 return {
-    {Para = layout_paragraph, Plain = layout_paragraph, HorizontalRule = horizontal_rule, CodeBlock = format_code},
+    {Para = layout_paragraph, Plain = layout_paragraph, CodeBlock = format_code},
     {Math = format_math, Table = balance_table, Span = format_redactor}
 }

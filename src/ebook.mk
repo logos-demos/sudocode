@@ -16,7 +16,8 @@ $(LATEXMK) -lualatex -interaction=nonstopmode -halt-on-error -outdir="$$assets" 
 pdftoppm -scale-to 2400 -singlefile -png "$$assets/ebook-cover.pdf" "$$assets/cover"; \
 $(PYTHON) ebook_images.py "$(1)" "$$assets"; \
 "$(BOOK_RELEASE)" ebook "$(1)/story.md" "$(2)" --from="$(MARKDOWN)" \
-	--resource-path="$$assets" --lua-filter=epub.lua --css=ebook.css --template=ebook.html --no-highlight \
+	--resource-path="$$assets" --lua-filter=dividers.lua --lua-filter=epub.lua \
+	--css=ebook.css --template=ebook.html --no-highlight \
 	--epub-cover-image="$$assets/cover.png" --split-level=2 --toc-depth=2 --metadata=toc-title:Directories \
 	"--metadata=title:Sudocode — $(volume-label)" "--metadata=edition:$(volume-label)" \
 	"--metadata=subtitle:$(subtitle)" "--metadata=prefix:$(prefix)" \

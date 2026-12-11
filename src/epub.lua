@@ -27,7 +27,12 @@ local function screen_image(image)
   end
 end
 
-local line_classes = { ["0:"] = "voice-zero", ["1:"] = "voice-one", ["Goto:"] = "goto-label" }
+local line_classes = {
+  ["0:"] = "voice-zero",
+  ["1:"] = "voice-one",
+  ["2:"] = "voice-two",
+  ["Goto:"] = "goto-label",
+}
 
 local function layout(paragraph)
   local result = pandoc.Blocks{}

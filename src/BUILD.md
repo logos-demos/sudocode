@@ -77,6 +77,11 @@ destination as `Goto: /path/name`, with `#Heading` for jumps within a file.
 `assemble.py` adds that line for narrative handoffs conveyed by prose links or
 the old reading order.
 
+Narrative dividers in print and EPUB count `000` through `111` with three
+marks, then cycle back to `000`. On a white page black is zero and red is one.
+Volume 2 is planned to switch the divider count to base 3 when @2 (Software
+2.0) enters the story, with black for zero, red for one, and blue for two.
+
 The build preserves meaningful single newlines in the manuscript. Centered
 figures respect the available width and height and honor numeric Obsidian
 width hints. When adding draft OCR or ASCII art, keep the original image

@@ -70,7 +70,7 @@ COVER_INPUT = $(or $(COVER_INTERIOR),$(shell \
 			printf '%s\n' "$$interior"; break; \
 		fi; \
 	done))
-COVER_EDITION = --volume "$(VOLUME)" --prefix "$(prefix)" --readme "$(vault)/README.md"
+COVER_EDITION = --volume "$(VOLUME)" --prefix "$(prefix)"
 COVER_OPTIONS = $(COVER_EDITION) --publisher "$(PUBLISHER)" --trim "$(TRIM)" --paper "$(KDP_PAPER)"
 MARKDOWN := markdown+hard_line_breaks-implicit_figures-yaml_metadata_block-raw_tex-simple_tables-multiline_tables-grid_tables-blank_before_header
 TRANSCRIPTS := $(if $(filter 1,$(IMAGE_TRANSCRIPTS)),--image-transcripts)
@@ -153,7 +153,8 @@ manuscript: pull
 story-tex: manuscript
 story-tex:
 	$(PANDOC) --from="$(MARKDOWN)" \
-		--to=latex --top-level-division=chapter --no-highlight --lua-filter=voices.lua --lua-filter=navigation.lua \
+		--to=latex --top-level-division=chapter --no-highlight \
+		--lua-filter=dividers.lua --lua-filter=voices.lua --lua-filter=navigation.lua \
 		--output="$(output)/story.tex.tmp" "$(output)/story.md"
 	@if cmp -s "$(output)/story.tex.tmp" "$(output)/story.tex"; then rm "$(output)/story.tex.tmp"; else mv "$(output)/story.tex.tmp" "$(output)/story.tex"; fi
 

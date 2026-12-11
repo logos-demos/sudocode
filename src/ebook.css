@@ -30,10 +30,11 @@ h1.filepath code, h2.filepath code { font-size: inherit; }
 h3, h4, h5, h6 { margin: 1.4em 0 .5em; }
 p { margin: 0 0 .8em; }
 
-a, .sudocode-redactor, .voice-one { color: #1c51a6; }
+a, .sudocode-redactor, .voice-two { color: #1c51a6; }
 a { text-decoration: underline; }
-.voice-zero { color: #a3273d; }
-.voice-zero, .voice-one, .goto-label { font-family: monospace; }
+.voice-zero { color: CanvasText; }
+.voice-one { color: #a3273d; }
+.voice-zero, .voice-one, .voice-two, .goto-label { font-family: monospace; }
 .goto-label { font-weight: bold; }
 
 code, pre, a.filepath { font-family: "IBM Plex Mono", monospace; }
@@ -51,7 +52,10 @@ pre, pre.sourceCode {
 pre code, pre > code.sourceCode { white-space: inherit; }
 
 blockquote { margin: .75em 0; border-inline-start: .15em solid #838891; padding-inline-start: .85em; }
-hr { width: 2.3em; margin: 1.15em auto; border: 0; border-top: 1px solid #838891; }
+.sudocode-divider { margin: 1.15em 0; text-align: center; line-height: 0; }
+.sudocode-divider span { display: inline-block; width: 1.25em; margin: 0 .11em; border-top: .1em solid; }
+.sudocode-divider .bit-0 { color: #000; }
+.sudocode-divider .bit-1 { color: #a3273d; }
 figure { margin: 1em auto; text-align: center; break-inside: avoid; page-break-inside: avoid; }
 figure figure { margin: 0; }
 figure img { display: block; margin: 0 auto; }
@@ -69,6 +73,8 @@ th, td { padding: .25em .4em; border-bottom: 1px solid #838891; vertical-align: 
 math[display="block"], .table-wrap { display: block; max-width: 100%; overflow-x: auto; }
 
 @media (prefers-color-scheme: dark) {
-  a, .sudocode-redactor, .voice-one { color: #90bfff; }
-  .title-page .prefix, .voice-zero { color: #ff858b; }
+  .sudocode-divider .bit-0 { color: #f4f4f4; }
+  .sudocode-divider .bit-1 { color: #ff858b; }
+  a, .sudocode-redactor, .voice-two { color: #90bfff; }
+  .title-page .prefix, .voice-one { color: #ff858b; }
 }

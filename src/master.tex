@@ -103,14 +103,9 @@
   \fancyfoot[LE,RO]{\small\ttfamily\color{SudocodeRed}\thepage}%
 }
 
-\newcommand{\SudocodeChapterRule}{%
-  \textcolor{SudocodeRed}{\rule{1.1em}{1.2pt}}%
-  \hspace{.18em}%
-  \textcolor{SudocodeBlue}{\rule{1.1em}{1.2pt}}\par\vspace{.45em}%
-}
 \titleformat{\chapter}[block]
   {\normalfont\ttfamily\bfseries\huge\raggedright\color{SudocodeInk}}
-  {}{0pt}{\SudocodeChapterRule}
+  {}{0pt}{}
 \titleformat{\section}[block]
   {\normalfont\ttfamily\bfseries\Large\raggedright\color{SudocodeBlue}}
   {}{0pt}{}
@@ -133,14 +128,18 @@
 \setcounter{secnumdepth}{-1}
 \setcounter{tocdepth}{0}
 
-\newcommand{\SudocodeVoiceZero}[1]{\textcolor{SudocodeRed}{\texttt{\mdseries #1}}}
-\newcommand{\SudocodeVoiceOne}[1]{\textcolor{SudocodeBlue}{\texttt{\mdseries #1}}}
-\newcommand{\SudocodeRule}{%
+\newcommand{\SudocodeVoiceZero}[1]{\textcolor{black}{\texttt{\mdseries #1}}}
+\newcommand{\SudocodeVoiceOne}[1]{\textcolor{SudocodeRed}{\texttt{\mdseries #1}}}
+\newcommand{\SudocodeVoiceTwo}[1]{\textcolor{SudocodeBlue}{\texttt{\mdseries #1}}}
+\newcommand{\SudocodeRuleBit}[1]{%
+  \textcolor{\ifnum#1=0 black\else SudocodeRed\fi}{\rule{1.25em}{.8pt}}%
+}
+\newcommand{\SudocodeRule}[3]{%
   \par\addvspace{.25em}\noindent
   \makebox[\linewidth][c]{%
-    \textcolor{SudocodeRed}{\rule{1.25em}{.55pt}}%
-    \hspace{.22em}%
-    \textcolor{SudocodeBlue}{\rule{1.25em}{.55pt}}%
+    \SudocodeRuleBit{#1}\hspace{.22em}%
+    \SudocodeRuleBit{#2}\hspace{.22em}%
+    \SudocodeRuleBit{#3}%
   }\par\nobreak\addvspace{.25em}%
 }
 

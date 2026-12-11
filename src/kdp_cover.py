@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 ARTWORK = ROOT / "pub/covers/sudocode.tex"
 LOGO = ROOT / "src/ld-logo.tex"
-README = ROOT / "mnt/root/README.md"
+README = ROOT / "pub/covers/sudocode-readme.md"
 SUBPROCESS_ENV = {**os.environ, "LC_ALL": "C"}
 TRIMS = {"7x10": (504, 720), "8.25x11": (594, 792), "8.5x11": (612, 792)}  # PDF points
 BLEED = 9  # 0.125 in
@@ -26,7 +26,10 @@ PAPER = {
     "standard-color": (0.002252, 72, 600),
     "premium-color": (0.002347, 24, 828),
 }
-VOLUME_LABELS = {0: "Volume 1: 0", 1: "Volume 10: 1"}
+VOLUME_LABELS = {
+    0: ("Volume 1: 0", "The Book of Roots"),
+    1: ("Volume 10: 1", "The Book of Users"),
+}
 
 
 def run(*command, cwd=None, env=SUBPROCESS_ENV, input=None):
@@ -46,9 +49,15 @@ def readme_tex(path):
                 "--to=latex", input=markdown)
     latex = re.sub(r"(?m)^\\texttt\{\\textasciitilde\{\}\\ \\#\\ (.*)\}$",
                    r"\\ReadmePrompt{\1}", latex)
-    latex = re.sub(r"(?m)^\{(The Book of (?:Roots|Users))\}$", r"\\ReadmeSubtitle{\1}", latex)
-    return latex.replace(r"\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}",
-                         r"\ReadmeSectionBreak")
+    latex = re.sub(r"(?m)^(?:\\emph)?\{The Book of (?:Roots|Users)\}$", r"\\ReadmeSubtitle", latex)
+    latex = re.sub(r"(?m)^Goto: (.+)$", r"\\ReadmeGoto{\1}", latex)
+    horizontal_rule = r"\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}"
+    first_section, *sections = latex.split(horizontal_rule)
+    output = [first_section]
+    for index, section in enumerate(sections):
+        bits = "".join(f"{{{bit}}}" for bit in f"{index % 8:03b}")
+        output.extend([rf"\ReadmeSectionBreak{bits}", section])
+    return "\n".join(output)
 
 
 def check_interior_trim(interior, trim="7x10"):
@@ -110,8 +119,10 @@ def render(interior, paper, output, readme=README, volume=0, prefix="/",
         "CoverSpineSafeWidth": spine - (18 if publisher == "lulu" else 9),
     }
     settings = "".join(f"\\def\\{name}{{{value:.7f}bp}}\n" for name, value in lengths.items())
+    volume_label, subtitle = VOLUME_LABELS[volume]
     settings += (f"\\def\\CoverPrintedPages{{{printed_pages}}}\n"
-                 f"\\def\\CoverVolumeLabel{{{VOLUME_LABELS[volume]}}}\n"
+                 f"\\def\\CoverVolumeLabel{{{volume_label}}}\n"
+                 f"\\def\\CoverSubtitle{{{subtitle}}}\n"
                  f"\\def\\SudocodePrefix{{{prefix}}}\n")
 
     output.parent.mkdir(parents=True, exist_ok=True)
