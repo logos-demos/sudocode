@@ -7,7 +7,13 @@ without a viewer. Run `make clean` to clear `src/build`.
 
 Run `make short` to build and open Vol 0 as `src/sudocode-short.pdf`. It follows
 the manuscript's handoffs from the README through lost+found and
-`/etc/group`, then ends after the complete `/root/bin/sleep` scene.
+`/etc/group` to `/root/bin/sleep`. From there, the Gotos lead through
+`/bin/reboot` and end at the creation shell, `/boot/this/book/0x3-userspace/א.sh`.
+The last Goto points back to the earlier `/lost+found/fsck` scene. The printed
+`/bin/bashbug` and `/bin/atbash` pages sit just before reboot and can be
+opened by pathname.
+To assemble only the earlier route through sleep, run
+`python3 src/assemble.py --short`.
 
 Run `make clone` to clone both vaults at `mnt/root` and `mnt/user`, or
 `make pull` to clone and fast-forward both mounts. All book builds run

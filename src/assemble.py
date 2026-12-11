@@ -22,6 +22,9 @@ from urllib.parse import unquote
 DEFAULT_VAULT = Path(__file__).resolve().parent.parent / "mnt" / "root"
 BUILD = Path(__file__).resolve().parent / "build"
 SHORT_END = "root/bin/sleep.md"
+ROOT_REBOOT = "bin/reboot.md"
+ROOT_END = "boot/this/book/0x3-userspace/א.sh.md"
+ROOT_REFERENCES = ("bin/bashbug.md", "bin/atbash.md")
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".tif", ".tiff", ".avif", ".pdf"}
 HEADING = re.compile(r" {0,3}(#{1,6}) +(.*?)(?: +#+)?")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
@@ -163,7 +166,8 @@ class Note:
 
 
 class Vault:
-    def __init__(self, root, transcripts=False, build=BUILD, short=False, prefix=None, base_vault=None):
+    def __init__(self, root, transcripts=False, build=BUILD, short=False, prefix=None, base_vault=None,
+                 *, root_volume=False):
         self.root = root
         self.transcripts = transcripts
         self.build = build
@@ -197,7 +201,10 @@ class Vault:
                     headings.setdefault(heading_key(match[2]), f"{anchor}-heading-{index}")
             self.notes[path] = Note(anchor, lines, headings, symlink)
 
-        if short:
+        self.continuations = CONTINUATIONS | {SHORT_END: ROOT_REBOOT} if root_volume else CONTINUATIONS
+        if root_volume:
+            self.edition = self.root_order()
+        elif short:
             self.edition = self.short_order()
         elif prefix:
             self.edition = {path: note for path, note in self.notes.items() if path.startswith(prefix)}
@@ -263,7 +270,7 @@ class Vault:
             yield target
 
     def continuation(self, path):
-        reference = CONTINUATIONS.get(path.removeprefix("usr/"))
+        reference = self.continuations.get(path.removeprefix("usr/"))
         if reference is None:
             return None, ""
         target, _, section = reference.partition("#")
@@ -271,7 +278,7 @@ class Vault:
             target = "usr/" + target
         return target, section
 
-    def short_order(self):
+    def short_order(self, end=SHORT_END):
         order = {}
         pending = ["README.md"]
         while pending:
@@ -279,10 +286,23 @@ class Vault:
             if path in order:
                 continue
             order[path] = self.notes[path]
-            if path == SHORT_END:
+            if path == end:
                 return order
             pending.extend(reversed(list(self.next_notes(path))))
-        raise SystemExit(f"The reading path does not reach {print_path(SHORT_END)}.")
+        raise SystemExit(f"The reading path does not reach {print_path(end)}.")
+
+    def root_order(self):
+        route = self.short_order(ROOT_END)
+        order = {}
+        for path, note in route.items():
+            if path == ROOT_REBOOT:
+                for reference in ROOT_REFERENCES:
+                    if reference not in self.notes:
+                        raise SystemExit(f"The root volume is missing {print_path(reference)}.")
+                    if reference not in route:
+                        order[reference] = self.notes[reference]
+            order[path] = note
+        return order
 
     def destination(self, path, section):
         if note := self.edition.get(path):
@@ -425,6 +445,7 @@ def main():
     parser.add_argument("--build-dir", type=Path, default=BUILD, help="directory for the manuscript and figures")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--short", action="store_true", help="follow the reading path through /root/bin/sleep")
+    selection.add_argument("--root-volume", action="store_true", help="include the root volume's reboot ending")
     selection.add_argument("--prefix", help="print only notes under this vault-relative prefix")
     selection.add_argument("--base-vault", type=Path, help="print only notes whose paths are absent in this base vault")
     args = parser.parse_args()
@@ -434,7 +455,8 @@ def main():
     if args.base_vault is not None and not args.base_vault.is_dir():
         parser.error(f"base vault is not a directory: {args.base_vault}")
     prefix = args.prefix.strip("/") + "/" if args.prefix else None
-    vault = Vault(root, args.image_transcripts, args.build_dir, args.short, prefix, args.base_vault)
+    vault = Vault(root, args.image_transcripts, args.build_dir, args.short, prefix, args.base_vault,
+                  root_volume=args.root_volume)
     if not vault.edition:
         parser.error(f"no notes in {root} matched the edition selection")
     (vault.build / "images").mkdir(parents=True, exist_ok=True)
@@ -474,7 +496,7 @@ def main():
         if path == "README.md":
             output.append("::: {.directory-contents}\n:::")
 
-    if not args.short:
+    if not (args.short or args.root_volume):
         index = [f"[`{print_path(path)}`](#{note.anchor})" for path, note in vault.edition.items()]
         output.extend(["# Pathname index {#pathname-index}", "::: {.pathname-index}\n" + "\n".join(index) + "\n:::"])
         if (prefix or args.base_vault is not None) and "README.md" not in vault.edition:

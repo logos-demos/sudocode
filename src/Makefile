@@ -19,7 +19,7 @@ USER_VAULT := ../mnt/user
 ifeq ($(VOLUME),0)
 vault := $(ROOT_VAULT)
 prefix := /
-edition := --short
+edition := --root-volume
 subtitle := The Book of Roots
 book := sudocode
 output := build/short
