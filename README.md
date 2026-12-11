@@ -1,16 +1,21 @@
 # Sudocode
 
-This repository builds the Sudocode books for PDF, EPUB, and KDP. The manuscripts
-live in two Obsidian vaults maintained by The Dynamic Linker.
+This repository builds the Sudocode books as reading PDFs, KDP and Lulu
+paperbacks, and EPUBs. The manuscripts live in two Obsidian vaults maintained by
+The Dynamic Linker.
 
-| Volume | Prefix | Vault | Build |
+| Edition | Prefix | Vault | Preview |
 | --- | --- | --- | --- |
-| 0 | `/` | [The Book of Roots](https://github.com/thedynamiclinker/the-book-of-roots) | `make short` |
-| 1 | `/usr` | [The Book of Users](https://github.com/thedynamiclinker/the-book-of-users) | `make VOLUME=1` |
+| Volume 1: 0 | `/` | [The Book of Roots](https://github.com/thedynamiclinker/the-book-of-roots) | `make` |
+| Volume 10: 1 | `/usr` | [The Book of Users](https://github.com/thedynamiclinker/the-book-of-users) | `make VOLUME=1` |
 
-Vol 0 follows the root story through `/root/bin/sleep`, reboots, and ends
-at the creation shell under `/boot/this`. Vol 1 prints the notes added by
-The Book of Users anywhere in the filesystem.
+The Book of Roots follows the root story through `/root/bin/sleep`, reboots, and
+ends at the creation shell under `/boot/this`. The second volume prints additions
+from The Book of Users anywhere in the filesystem.
+
+Run `make kdp`, `make lulu`, or `make ebook` to release The Book of Roots. Use
+the `root-` or `user-` prefix to choose a volume explicitly. The paperback
+targets default to 7 × 10 inches.
 
 `make clone` mounts the vaults at `mnt/root` and `mnt/user`. `make pull` clones
 any missing vault and updates both by fast-forward. Book builds run that update

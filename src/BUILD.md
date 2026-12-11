@@ -1,12 +1,12 @@
 # PDF build
 
 Run `make` or `make pdf` from the publication repository to build and open
-`src/sudocode.pdf` for Vol 0 (`/`). Run `make VOLUME=1` for Vol 1 (`/usr`),
-which builds and opens `src/sudocode-usr.pdf`. Use `make build-pdf` to build
-without a viewer. Run `make clean` to clear `src/build`.
+`src/sudocode.pdf` for The Book of Roots (`/`). Run `make VOLUME=1` for The Book
+of Users (`/usr`), which builds and opens `src/sudocode-usr.pdf`. Use
+`make build-pdf` to build without a viewer. Run `make clean` to clear `src/build`.
 
-Run `make short` to build and open Vol 0 as `src/sudocode-short.pdf`. It follows
-the manuscript's handoffs from the README through lost+found and
+Run `make short` to build and open The Book of Roots as `src/sudocode-short.pdf`.
+It follows the manuscript's handoffs from the README through lost+found and
 `/etc/group` to `/root/bin/sleep`. From there, the Gotos lead through
 `/bin/reboot` and end at the creation shell, `/boot/this/book/0x3-userspace/א.sh`.
 The last Goto points back to the earlier `/lost+found/fsck` scene. The printed
@@ -20,36 +20,52 @@ Run `make clone` to clone both vaults at `mnt/root` and `mnt/user`, or
 `make pull` before reading the vaults. Set `ROOT_VAULT_URL` and
 `USER_VAULT_URL` to select alternate remotes on the initial clone.
 
-Run `make publish` to build the vectorized PDF and checked EPUB in `runtime/`.
-The Vol 0 release also builds the KDP paperback pair in `pub/kdp/`.
-Set `PUBLISH_EBOOK=0` to skip the EPUB. Run
-`make ebook` for the checked EPUB alone. These targets locate the Logos Demos
-`book-release` tool or fetch a shallow checkout into `src/logos-demos`.
-Set `BOOK_RELEASE` to use another copy of the tool.
-The vectorized PDF uses Ghostscript and Poppler. EPUB builds use EPUBCheck.
+## Release targets
 
-Run `make publish-kdp` for the Vol 0 paperback interior and wrap in
-`pub/kdp/`. Run `make publish-kdp VOLUME=1` for the Vol 1 pair in
-`pub/kdp/usr/`. Both use a 7 × 10 inch no-bleed interior with inset
-title-page artwork. The cover uses a ⅛-inch bleed and a spine sized from the
-outlined interior. The default is
-`KDP_PAPER=premium-color`. Choose `standard-color`,
-`white`, or `cream` if that matches the KDP print setup. To package an existing
-outlined interior, pass `COVER_INTERIOR=/path/to/interior.pdf`. Run `make cover`
-to render a standalone wrap from a 7 × 10 packaged or built interior. It
-builds a fresh interior if the cached copies use an older trim. The wrap
-goes in `src/build/` for Vol 0 and `src/build/users/` for Vol 1.
-Pass `COVER_INTERIOR` for a different interior and `COVER_OUTPUT`
-for a different destination. The cover artwork is in `pub/covers/sudocode.tex`.
+| Format | The Book of Roots | The Book of Users |
+| --- | --- | --- |
+| KDP paperback | `make kdp` or `make root-kdp` | `make user-kdp` |
+| Lulu paperback | `make lulu` or `make root-lulu` | `make user-lulu` |
+| EPUB | `make ebook` or `make root-ebook` | `make user-ebook` |
+
+The paperback targets default to 7 × 10 inches. Append `-7x10` to specify it
+explicitly. Append `-8.25x11` for a custom KDP paperback, or `-8.5x11` for Lulu
+US Letter. Lulu's standard paperback sizes omit 8.25 × 11 inches. The
+`lulu-8.25x11` variant reports the size limit.
+[Lulu Book Creation Guide](https://assets.lulu.com/media/guides/en/lulu-book-creation-guide.pdf#page=11)
+
+KDP writes `sudocode-interior-vectorized.pdf` and `sudocode-cover-vectorized.pdf`
+to `pub/kdp/` and outlines the fonts in both. Lulu writes
+`sudocode-interior.pdf` and `sudocode-cover.pdf` to `pub/lulu/` with embedded
+fonts. Users outputs go under `usr/` within each publisher's directory. A
+larger trim adds a directory named by its dimensions, such as
+`pub/kdp/usr/8.25x11/`. The EPUBs go to `runtime/sudocode.epub` and
+`runtime/sudocode-usr.epub`.
+
+The paperbacks use no-bleed interiors with inset title-page artwork. Each
+full-wrap cover has a ⅛-inch bleed and a spine sized for its printer and the
+finished interior. KDP defaults to `KDP_PAPER=premium-color`. Choose
+`standard-color`, `white`, or `cream` to match the print setup.
+
+Pass `COVER_INTERIOR=/path/to/interior.pdf` to package an existing interior.
+Use an outlined interior for KDP. `make cover` builds a standalone KDP wrap.
+Pass `COVER_OUTPUT` to set the destination. The shared cover artwork is in
+`pub/covers/sudocode.tex`.
+
+The release targets locate the Logos Demos `book-release` tool or fetch a
+shallow checkout into `src/logos-demos`. Set `BOOK_RELEASE` to use another
+copy. Outlining uses Ghostscript and Poppler, and EPUB builds use EPUBCheck.
+
+## Manuscript and toolchain
 
 The build uses Git, flock, Python 3, Pandoc, LuaLaTeX with latexmk, ImageMagick,
 and qpdf.
 The cover uses the TikZ and adjustbox LaTeX packages.
-Edit the manuscripts in the vault repositories. Vol 0 opens with the full root
-README and follows the reading order. Vol 1 prints Markdown notes whose paths
-are present in The Book of Users and absent from The Book of Roots. These
-additions can live under `/usr`, `/etc`, or any other directory. Vol 1 uses
-case-insensitive pathname order and includes a pathname index.
+Edit the manuscripts in the vault repositories. The Book of Roots opens with the
+full root README and follows the reading order. The Book of Users prints Markdown
+notes whose paths are present in The Book of Users and absent from The Book of
+Roots. These additions can live under `/usr`, `/etc`, or any other directory. The
+book uses case-insensitive pathname order and includes a pathname index.
 Merge the roots vault's `master` into the users vault to carry shared edits
 forward. The users manuscript can also refer to shared notes and media.
 Keep unpublished fragments in the Users vault under `var/yamr/`. The regular

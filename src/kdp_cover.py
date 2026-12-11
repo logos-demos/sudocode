@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the outlined Sudocode paperback wrap for a finished 7 x 10 interior."""
+"""Render a Sudocode paperback wrap for a finished KDP or Lulu interior."""
 
 import argparse
 import os
@@ -15,7 +15,7 @@ ARTWORK = ROOT / "pub/covers/sudocode.tex"
 LOGO = ROOT / "src/ld-logo.tex"
 README = ROOT / "mnt/root/README.md"
 SUBPROCESS_ENV = {**os.environ, "LC_ALL": "C"}
-TRIM_WIDTH, TRIM_HEIGHT = 504, 720  # PDF points
+TRIMS = {"7x10": (504, 720), "8.25x11": (594, 792), "8.5x11": (612, 792)}  # PDF points
 BLEED = 9  # 0.125 in
 # KDP paperback stock in inches per page, with page limits for 7 x 10 in.
 # https://kdp.amazon.com/en_US/help/topic/G201953020
@@ -26,6 +26,7 @@ PAPER = {
     "standard-color": (0.002252, 72, 600),
     "premium-color": (0.002347, 24, 828),
 }
+VOLUME_LABELS = {0: "Volume 1: 0", 1: "Volume 10: 1"}
 
 
 def run(*command, cwd=None, env=SUBPROCESS_ENV, input=None):
@@ -34,59 +35,82 @@ def run(*command, cwd=None, env=SUBPROCESS_ENV, input=None):
 
 def readme_tex(path):
     markdown = path.read_text(encoding="utf-8-sig")
-    # Use the terminal image's authored transcript on the vector-only cover.
+    # Keep the terminal image's words without putting the prompt on the cover.
     markdown = re.sub(
         r"(?ms)^!\[\[[^\]\n]+\]\]\n%% book-image-transcript\n```text\n(.*?)\n```\n%%$",
-        lambda match: "\n\n".join(f"`{line}`" for line in match[1].splitlines()) + "\n",
+        lambda match: "\n\n".join(
+            f"`{line}`" for line in re.sub(r"(?m)^~ #[ \t]*", "", match[1]).splitlines()
+        ) + "\n",
         markdown,
     )
     markdown = re.sub(r"(?ms)^%%.*?^%%$", "", markdown)
-    # Keep the manuscript's sections as paragraph breaks on the back panel.
-    sections = re.split(r"(?m)^---[ \t]*$|(?=^Goto: )", markdown)
-    markdown = "\n\n".join([sections[0], *(" ".join(section.split()) for section in sections[1:])])
-    return run("pandoc", "--from=markdown+wikilinks_title_after_pipe-raw_tex",
-               "--to=latex", input=markdown)
+    latex = run("pandoc", "--from=markdown+wikilinks_title_after_pipe-raw_tex",
+                "--to=latex", input=markdown)
+    return latex.replace(r"\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}",
+                         r"\ReadmeSectionBreak")
 
 
-def check_interior_trim(interior):
+def check_interior_trim(interior, trim="7x10"):
     pages = int(run("qpdf", "--show-npages", interior))
     info = run("pdfinfo", "-f", "1", "-l", str(pages), "-box", interior)
     boxes = re.findall(r"^Page\s+\d+\s+(?:MediaBox|CropBox):\s+(.+)$", info, re.M)
     rotations = re.findall(r"^Page\s+\d+\s+rot:\s+(\d+)$", info, re.M)
-    expected_box = (0, 0, TRIM_WIDTH, TRIM_HEIGHT)
-    if len(boxes) != 2 * pages or any(tuple(map(float, box.split())) != expected_box for box in boxes):
-        raise ValueError("all interior pages must have a 7 x 10 in MediaBox and CropBox")
+    expected_box = (0, 0, *TRIMS[trim])
+    if len(boxes) != 2 * pages or any(
+        any(abs(actual - expected) > 0.02 for actual, expected in zip(map(float, box.split()), expected_box))
+        for box in boxes
+    ):
+        display_trim = trim.replace("x", " x ")
+        raise ValueError(f"all interior pages must have a {display_trim} in MediaBox and CropBox")
     if rotations != ["0"] * pages:
         raise ValueError("all interior pages must be upright")
     return pages
 
 
-def interior_pages(interior, paper):
-    pages = check_interior_trim(interior)
+def paperback_spine(pages, publisher, paper):
+    if publisher == "lulu":
+        # https://assets.lulu.com/media/guides/en/lulu-book-creation-guide.pdf#page=13
+        if not 32 <= pages <= 800:
+            raise ValueError(f"Lulu perfect-bound paperbacks require 32 to 800 pages, got {pages}")
+        return pages, (pages / 444 + 0.06) * 72
+
     printed_pages = pages + pages % 2
-    _, minimum, maximum = PAPER[paper]
+    thickness, minimum, maximum = PAPER[paper]
     if not minimum <= printed_pages <= maximum:
         raise ValueError(f"{paper} requires {minimum} to {maximum} pages, got {pages}")
-    return printed_pages
+    return printed_pages, printed_pages * thickness * 72
 
 
-def render(interior, paper, output, readme=README, volume=0, prefix="/"):
-    printed_pages = interior_pages(interior, paper)
-    spine = printed_pages * PAPER[paper][0] * 72
-    width = TRIM_WIDTH * 2 + spine + 2 * BLEED
-    height = TRIM_HEIGHT + 2 * BLEED
+def check_fonts(path, publisher):
+    fonts = run("pdffonts", path).splitlines()[2:]
+    if publisher == "kdp" and fonts:
+        raise ValueError(f"{path.name} still contains fonts. This target expects an outlined PDF.")
+    if publisher == "lulu" and any(font.split()[-5] != "yes" for font in fonts):
+        raise ValueError(f"{path.name} contains an unembedded font")
+
+
+def render(interior, paper, output, readme=README, volume=0, prefix="/",
+           publisher="kdp", trim="7x10", check_interior_fonts=False):
+    pages = check_interior_trim(interior, trim)
+    printed_pages, spine = paperback_spine(pages, publisher, paper)
+    if check_interior_fonts:
+        check_fonts(interior, publisher)
+    trim_width, trim_height = TRIMS[trim]
+    width = trim_width * 2 + spine + 2 * BLEED
+    height = trim_height + 2 * BLEED
     lengths = {
         "CoverWidth": width,
         "CoverHeight": height,
         "CoverBleed": BLEED,
-        "CoverPanelCenter": TRIM_WIDTH / 2,
-        "CoverFrontLeft": BLEED + TRIM_WIDTH + spine,
-        "CoverSpineCenter": BLEED + TRIM_WIDTH + spine / 2,
-        "CoverSpineSafeWidth": spine - 9,  # 0.0625 in clear at both folds
+        "CoverTrimWidth": trim_width,
+        "CoverTrimHeight": trim_height,
+        "CoverFrontLeft": BLEED + trim_width + spine,
+        "CoverSpineCenter": BLEED + trim_width + spine / 2,
+        "CoverSpineSafeWidth": spine - (18 if publisher == "lulu" else 9),
     }
     settings = "".join(f"\\def\\{name}{{{value:.7f}bp}}\n" for name, value in lengths.items())
     settings += (f"\\def\\CoverPrintedPages{{{printed_pages}}}\n"
-                 f"\\def\\SudocodeVolume{{{volume}}}\n"
+                 f"\\def\\CoverVolumeLabel{{{VOLUME_LABELS[volume]}}}\n"
                  f"\\def\\SudocodePrefix{{{prefix}}}\n")
 
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -99,12 +123,14 @@ def render(interior, paper, output, readme=README, volume=0, prefix="/"):
         # TikZ resolves absolute page positions from the first pass's aux file.
         for _ in range(2):
             run("lualatex", "-interaction=nonstopmode", "-halt-on-error", "cover.tex", cwd=work, env=tex_env)
-        run("gs", "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-sDEVICE=pdfwrite",
-            "-dCompatibilityLevel=1.7", "-dAutoRotatePages=/None", "-dNoOutputFonts",
-            "-sColorConversionStrategy=LeaveColorUnchanged", "-sOutputFile=outlined.pdf", "cover.pdf", cwd=work)
-        candidate = work / "vectorized.pdf"
-        run("qpdf", "--empty", "--pages", work / "outlined.pdf", "1-z", "--",
-            "--remove-info", "--remove-metadata", "--deterministic-id", candidate)
+        candidate = work / "cover.pdf"
+        if publisher == "kdp":
+            run("gs", "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-sDEVICE=pdfwrite",
+                "-dCompatibilityLevel=1.7", "-dAutoRotatePages=/None", "-dNoOutputFonts",
+                "-sColorConversionStrategy=LeaveColorUnchanged", "-sOutputFile=outlined.pdf", "cover.pdf", cwd=work)
+            candidate = work / "vectorized.pdf"
+            run("qpdf", "--empty", "--pages", work / "outlined.pdf", "1-z", "--",
+                "--remove-info", "--remove-metadata", "--deterministic-id", candidate)
         run("qpdf", "--check", candidate)
         info = run("pdfinfo", candidate)
         size = re.search(r"^Page size:\s+([\d.]+) x ([\d.]+) pts", info, re.M)
@@ -112,32 +138,39 @@ def render(interior, paper, output, readme=README, volume=0, prefix="/"):
             abs(float(actual) - expected) > 0.02 for actual, expected in zip(size.groups(), (width, height))
         ):
             raise ValueError("the cover PDF has unexpected dimensions or page count")
-        if run("pdffonts", candidate).splitlines()[2:] or run("pdfimages", "-list", candidate).splitlines()[2:]:
-            raise ValueError("the cover PDF contains fonts or raster images")
+        check_fonts(candidate, publisher)
+        if run("pdfimages", "-list", candidate).splitlines()[2:]:
+            raise ValueError("the cover PDF contains raster images")
         candidate.replace(output)
-    print(f"Built {output} ({width/72:.6f} x {height/72:.3f} in, {printed_pages} pages, {paper})")
+    print(f"Built {output} ({width/72:.6f} x {height/72:.3f} in, {printed_pages} pages, {publisher})")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("interior", type=Path)
     parser.add_argument("output", type=Path, nargs="?", help="omit to check the interior trim only")
+    parser.add_argument("--publisher", choices=("kdp", "lulu"), default="kdp")
+    parser.add_argument("--trim", choices=TRIMS, default="7x10")
     parser.add_argument("--paper", choices=PAPER, default="premium-color")
     parser.add_argument("--readme", type=Path, default=README)
-    parser.add_argument("--volume", type=int, default=0)
+    parser.add_argument("--volume", type=int, choices=VOLUME_LABELS, default=0)
     parser.add_argument("--prefix", default="/")
+    parser.add_argument("--check-interior-fonts", action="store_true")
     args = parser.parse_args()
-    if args.volume < 0:
-        parser.error("--volume must be nonnegative")
+    if args.publisher == "lulu" and args.trim == "8.25x11":
+        parser.error("Lulu offers 7x10 or 8.5x11 but does not offer 8.25x11")
+    if args.publisher == "kdp" and args.trim == "8.5x11":
+        parser.error("choose 7x10 or 8.25x11 for the KDP edition")
     if not re.fullmatch(r"/[A-Za-z0-9./-]*", args.prefix):
         parser.error("--prefix must be an absolute path containing only letters, digits, periods, hyphens and slashes")
     if args.output is not None and args.interior.resolve() == args.output.resolve():
         parser.error("choose an output path separate from the interior")
     try:
         if args.output is None:
-            check_interior_trim(args.interior)
+            check_interior_trim(args.interior, args.trim)
         else:
-            render(args.interior, args.paper, args.output, args.readme, args.volume, args.prefix)
+            render(args.interior, args.paper, args.output, args.readme, args.volume, args.prefix,
+                   args.publisher, args.trim, args.check_interior_fonts)
     except subprocess.CalledProcessError as error:
         if error.output:
             print(error.output, file=sys.stderr)

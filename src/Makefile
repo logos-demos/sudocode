@@ -11,6 +11,8 @@ BOOK_RELEASE ?= $(or $(firstword $(wildcard $(ROOT)/src/logos-demos/logos-demos/
 BOOK_RELEASE_REPO ?= https://github.com/logos-demos/logos-demos.git
 KDP_PAPER ?= premium-color
 VOLUME ?= 0
+PUBLISHER ?= kdp
+TRIM ?= 7x10
 ROOT_VAULT_URL ?= https://github.com/thedynamiclinker/the-book-of-roots.git
 USER_VAULT_URL ?= https://github.com/thedynamiclinker/the-book-of-users.git
 ROOT_VAULT := ../mnt/root
@@ -22,35 +24,87 @@ prefix := /
 edition := --root-volume
 subtitle := The Book of Roots
 book := sudocode
-output := build/short
-KDP_DIR := ../pub/kdp
+edition-output := build/short
+volume-label := Volume 1: 0
+volume-dir :=
 else ifeq ($(VOLUME),1)
 vault := $(USER_VAULT)
 prefix := /usr
 edition := --base-vault "$(ROOT_VAULT)"
 subtitle := The Book of Users
 book := sudocode-usr
-output := build/users
-KDP_DIR := ../pub/kdp/usr
+edition-output := build/users
+volume-label := Volume 10: 1
+volume-dir := /usr
 else
 $(error Unknown VOLUME "$(VOLUME)". Choose 0 for / or 1 for /usr)
 endif
 
-KDP_INTERIOR := $(KDP_DIR)/sudocode-interior-vectorized.pdf
-KDP_SOURCE := $(output)/sudocode-kdp.pdf
-COVER_OUTPUT ?= $(if $(filter 0,$(VOLUME)),build,$(output))/sudocode-cover-vectorized.pdf
-# A cached interior can belong to an earlier trim size.
+include publish-targets.mk
+
+edition-volume = $(if $(filter root-%,$(1)),0,$(if $(filter user-%,$(1)),1,$(VOLUME)))
+edition-preset = $(patsubst user-%,%,$(patsubst root-%,%,$(1)))
+publisher = $(firstword $(subst -, ,$(call edition-preset,$(1))))
+trim = $(or $(word 2,$(subst -, ,$(call edition-preset,$(1)))),7x10)
+trim-dir = $(if $(filter 7x10,$(TRIM)),,/$(TRIM))
+trim-width = $(word 1,$(subst x, ,$(TRIM)))
+trim-height = $(word 2,$(subst x, ,$(TRIM)))
+
+output := $(edition-output)
+print-output := $(edition-output)/$(PUBLISHER)/$(TRIM)
+print-book := sudocode-$(PUBLISHER)
+ifeq ($(BUILD_PRINT),1)
+output := $(print-output)
+endif
+
+print-dir := ../pub/$(PUBLISHER)$(volume-dir)$(trim-dir)
+print-suffix := $(if $(filter kdp,$(PUBLISHER)),-vectorized)
+print-source := $(print-output)/$(print-book).pdf
+KDP_INTERIOR := ../pub/kdp$(volume-dir)/sudocode-interior-vectorized.pdf
+KDP_SOURCE := $(edition-output)/kdp/7x10/sudocode-kdp.pdf
+COVER_OUTPUT ?= $(if $(filter 0,$(VOLUME)),build,$(edition-output))/sudocode-cover-vectorized.pdf
+# The bare cover target uses the cached default-trim KDP interior if it fits.
 COVER_INPUT = $(or $(COVER_INTERIOR),$(shell \
 	for interior in "$(KDP_INTERIOR)" "$(KDP_SOURCE)"; do \
 		if test -s "$$interior" && $(PYTHON) kdp_cover.py "$$interior" 2>/dev/null; then \
 			printf '%s\n' "$$interior"; break; \
 		fi; \
 	done))
-COVER_OPTIONS = --paper "$(KDP_PAPER)" --volume "$(VOLUME)" --prefix "$(prefix)" --readme "$(vault)/README.md"
+COVER_EDITION = --volume "$(VOLUME)" --prefix "$(prefix)" --readme "$(vault)/README.md"
+COVER_OPTIONS = $(COVER_EDITION) --publisher "$(PUBLISHER)" --trim "$(TRIM)" --paper "$(KDP_PAPER)"
 MARKDOWN := markdown+hard_line_breaks-implicit_figures-yaml_metadata_block-raw_tex-simple_tables-multiline_tables-grid_tables-blank_before_header
 TRANSCRIPTS := $(if $(filter 1,$(IMAGE_TRANSCRIPTS)),--image-transcripts)
 
-.PHONY: clone pull build build-pdf short short-pdf kdp-interior manuscript short-manuscript story-tex short-story-tex open publish publish-kdp cover ebook clean help
+.PHONY: clone pull build build-pdf short short-pdf kdp-interior manuscript short-manuscript story-tex short-story-tex open publish publish-kdp cover clean help
+.PHONY: $(paperback-targets) $(ebook-targets) print-build print-interior print-pair
+
+$(ebook-targets):
+	$(MAKE) VOLUME=$(call edition-volume,$@) ebook-build
+
+$(filter-out %lulu-8.25x11,$(paperback-targets)):
+	$(MAKE) VOLUME=$(call edition-volume,$@) PUBLISHER=$(call publisher,$@) TRIM=$(call trim,$@) print-build
+
+$(filter %lulu-8.25x11,$(paperback-targets)):
+	@printf '%s\n' 'Lulu does not offer 8.25x11 in paperback. Try $(subst 8.25x11,8.5x11,$@) (US Letter) or $(subst 8.25x11,7x10,$@) (Executive).' >&2
+	@exit 1
+
+publish-kdp: kdp
+
+kdp-interior:
+	$(MAKE) PUBLISHER=kdp TRIM=7x10 PRINT_STEP=print-interior print-build
+
+PRINT_STEP ?= print-pair
+dry-run = $(findstring n,$(filter-out --%,$(firstword $(MAKEFLAGS))))
+build-lock = $(if $(dry-run),,flock "$(1)")
+
+.PHONY: ebook-build
+ebook-build:
+	@mkdir -p "$(edition-output)"
+	+@$(call build-lock,$(edition-output)/.ebook.lock) $(MAKE) ebook-edition
+
+print-build:
+	@mkdir -p "$(print-output)"
+	+@$(call build-lock,$(print-output)/.build.lock) $(MAKE) BUILD_PRINT=1 $(PRINT_STEP)
 
 clone:
 	@mkdir -p ../mnt
@@ -86,11 +140,12 @@ short-pdf short-manuscript short-story-tex:
 	$(MAKE) VOLUME=0 $@
 endif
 
-build-pdf kdp-interior: story-tex
+build-pdf print-interior: story-tex
 build-pdf: reading-pdf := $(book).pdf
-kdp-interior: book := sudocode-kdp
-kdp-interior: print-options := \def\SudocodePrint{}
-tex-options = -usepretex='\def\SudocodeBuildDir{$(output)}\def\SudocodeVolume{$(VOLUME)}\def\SudocodePrefix{$(prefix)}$(print-options)'
+print-interior: book := $(print-book)
+print-interior: print-options := \def\SudocodePrint{}\def\SudocodeTrimWidth{$(trim-width)in}\def\SudocodeTrimHeight{$(trim-height)in}
+print-interior: print-options += $(if $(filter lulu,$(PUBLISHER)),\def\SudocodeGutter{1.25in})
+tex-options = -usepretex='\def\SudocodeBuildDir{$(output)}\def\SudocodeVolumeLabel{$(volume-label)}\def\SudocodePrefix{$(prefix)}$(print-options)'
 
 manuscript: pull
 	flock -s ../mnt/.vaults.lock $(PYTHON) assemble.py --vault "$(vault)" --build-dir "$(output)" $(edition) $(TRANSCRIPTS)
@@ -102,7 +157,7 @@ story-tex:
 		--output="$(output)/story.tex.tmp" "$(output)/story.md"
 	@if cmp -s "$(output)/story.tex.tmp" "$(output)/story.tex"; then rm "$(output)/story.tex.tmp"; else mv "$(output)/story.tex.tmp" "$(output)/story.tex"; fi
 
-build-pdf kdp-interior:
+build-pdf print-interior:
 	$(LATEXMK) -lualatex -interaction=nonstopmode -halt-on-error -outdir="$(output)/latex" -jobname="$(book)" $(tex-options) master.tex
 	@if [ ! -s "$(output)/$(book).pdf" ] || [ "$(output)/latex/$(book).pdf" -nt "$(output)/$(book).pdf" ]; then \
 		$(QPDF) --check "$(output)/latex/$(book).pdf" && \
@@ -117,44 +172,45 @@ build-pdf kdp-interior:
 open: build
 
 logos-demos/bin/book-release:
-	@if test -d logos-demos; then \
-		git -C logos-demos pull --ff-only; \
-	else \
-		git clone --depth 1 --branch master -- "$(BOOK_RELEASE_REPO)" logos-demos; \
-	fi
-	@test -x "$@"
+	@mkdir -p build
+	@set -eu; \
+	{ flock 9; \
+	  if [ ! -x "$@" ]; then \
+	    if [ -d logos-demos ]; then \
+	      git -C logos-demos pull --ff-only; \
+	    else \
+	      git clone --depth 1 --branch master -- "$(BOOK_RELEASE_REPO)" logos-demos; \
+	    fi; \
+	  fi; \
+	  test -x "$@"; \
+	} 9>build/.book-release.lock
 
-define release-ebook
-"$(BOOK_RELEASE)" ebook "$(1)/story.md" "$(2)" --from="$(MARKDOWN)" \
-	--resource-path="$(1)" --lua-filter=epub.lua --metadata=title:Sudocode "--metadata=subtitle:$(subtitle)" \
-	--metadata=lang:en --metadata=identifier:https://github.com/logos-demos/sudocode
-endef
-
-ebook: manuscript $(BOOK_RELEASE)
-	$(call release-ebook,$(output),../runtime/$(book).epub)
+include ebook.mk
 
 .SECONDEXPANSION:
 cover: pull $$(if $$(COVER_INPUT),,kdp-interior)
-	flock -s ../mnt/.vaults.lock $(PYTHON) kdp_cover.py "$(or $(COVER_INPUT),$(KDP_SOURCE))" "$(COVER_OUTPUT)" $(COVER_OPTIONS)
+	flock -s ../mnt/.vaults.lock $(PYTHON) kdp_cover.py "$(or $(COVER_INPUT),$(KDP_SOURCE))" "$(COVER_OUTPUT)" $(COVER_EDITION) --paper "$(KDP_PAPER)"
 
-publish-kdp: pull $(if $(COVER_INTERIOR),,kdp-interior $(BOOK_RELEASE))
+print-pair: pull $(if $(COVER_INTERIOR),,print-interior $(if $(filter kdp,$(PUBLISHER)),$(BOOK_RELEASE)))
 	@set -eu; \
-	mkdir -p "$(KDP_DIR)"; \
-	stage=$$(mktemp -d "$(KDP_DIR)/.publish.XXXXXX"); \
+	mkdir -p "$(print-dir)"; \
+	stage=$$(mktemp -d "$(print-dir)/.publish.XXXXXX"); \
 	trap 'rm -r -- "$$stage"' EXIT; \
-	interior="$$stage/sudocode-interior-vectorized.pdf"; \
+	interior="$$stage/sudocode-interior$(print-suffix).pdf"; \
 	if [ -n "$(COVER_INTERIOR)" ]; then \
-		cp -- "$(COVER_INTERIOR)" "$$interior"; \
-		$(QPDF) --check "$$interior"; \
-		fonts=$$(pdffonts "$$interior"); \
-		if [ -n "$$(printf '%s\n' "$$fonts" | tail -n +3)" ]; then \
-			printf '%s\n' 'COVER_INTERIOR must be an outlined PDF for publish-kdp.' >&2; exit 1; \
-		fi; \
+		source="$(COVER_INTERIOR)"; \
 	else \
-		"$(BOOK_RELEASE)" vectorize "$(KDP_SOURCE)" "$$interior"; \
+		source="$(print-source)"; \
 	fi; \
-	flock -s ../mnt/.vaults.lock $(PYTHON) kdp_cover.py "$$interior" "$$stage/sudocode-cover-vectorized.pdf" $(COVER_OPTIONS); \
-	( flock 9; mv -f -- "$$stage"/*.pdf "$(KDP_DIR)/" ) 9>"$(KDP_DIR)/.publish.lock"
+	if [ "$(PUBLISHER)" = kdp ] && [ -z "$(COVER_INTERIOR)" ]; then \
+		"$(BOOK_RELEASE)" vectorize "$$source" "$$interior"; \
+	else \
+		cp -- "$$source" "$$interior"; \
+		$(QPDF) --check "$$interior"; \
+	fi; \
+	flock -s ../mnt/.vaults.lock $(PYTHON) kdp_cover.py "$$interior" "$$stage/sudocode-cover$(print-suffix).pdf" $(COVER_OPTIONS) --check-interior-fonts; \
+	mv -f -- "$$stage"/*.pdf "$(print-dir)/"; \
+	printf '%s\n' "$(print-dir)/sudocode-interior$(print-suffix).pdf" "$(print-dir)/sudocode-cover$(print-suffix).pdf"
 
 publish: build-pdf $(BOOK_RELEASE) $(if $(filter 0,$(VOLUME)),publish-kdp)
 	@set -eu; \
@@ -171,9 +227,13 @@ clean:
 	rm -rf build
 
 help:
-	@printf '%s\n' 'make [clone | pull | build | open | short | publish | publish-kdp | cover | ebook | clean | install | develop | uninstall]'
+	@printf '%s\n' 'make [clone | pull | build | open | short | publish | cover | clean | install | develop | uninstall]'
 	@printf '%s\n' 'VOLUME=0 builds / (default). VOLUME=1 builds The Book of Users additions.' \
-		'make publish-kdp  (prepare the selected paperback PDFs in pub/kdp/)' \
+		'make kdp        (paperback interior and cover with outlined fonts)' \
+		'make lulu       (paperback interior and cover with embedded fonts)' \
+		'make ebook      (validated EPUB)' \
+		'Add root- or user- to select a volume explicitly.' \
+		'KDP trims: -7x10 (default) or -8.25x11. Lulu trims: -7x10 (default) or -8.5x11.' \
 		'make cover COVER_INTERIOR=path/to/interior.pdf  (render a wrap for a finished interior)'
 	@printf '%s\n' 'make IMAGE_TRANSCRIPTS=1  (show draft OCR/ASCII alongside images)'
 

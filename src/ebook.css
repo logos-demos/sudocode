@@ -1,0 +1,74 @@
+html { color-scheme: light dark; }
+
+body {
+  max-width: 42em;
+  margin: 5% auto;
+  padding: 0 5%;
+  font-family: Georgia, serif;
+  line-height: 1.48;
+  widows: 2;
+  orphans: 2;
+}
+
+#cover { margin: 0; padding: 0; max-width: none; text-align: center; }
+#cover-image { height: 100vh; width: 100%; }
+
+.title-page { margin: 14% 0 0; }
+.title-page h1 { font-size: 2.7em; margin: 0 0 .75em; }
+.title-page p { margin: .3em 0; }
+.edition, .prompt { font-family: monospace; }
+.subtitle { font-style: italic; }
+.title-page .prefix { margin-top: .25em; font-size: 3em; line-height: 1.1; color: #a3273d; }
+.title-page .prompt { margin-top: 1.6em; }
+
+h1, h2, h3, h4, h5, h6 { break-after: avoid; page-break-after: avoid; line-height: 1.22; }
+h1, h2, nav, .directory-contents, .directory-listing, .pathname-index { font-family: monospace; }
+h1 { font-size: 1.8em; }
+h2 { font-size: 1.4em; }
+h1.filepath, h2.filepath { margin: 1em 0 .75em; border-bottom: 1px solid #838891; padding-bottom: .35em; }
+h1.filepath code, h2.filepath code { font-size: inherit; }
+h3, h4, h5, h6 { margin: 1.4em 0 .5em; }
+p { margin: 0 0 .8em; }
+
+a, .sudocode-redactor, .voice-one { color: #1c51a6; }
+a { text-decoration: underline; }
+.voice-zero { color: #a3273d; }
+.voice-zero, .voice-one, .goto-label { font-family: monospace; }
+.goto-label { font-weight: bold; }
+
+code, pre, a.filepath { font-family: "IBM Plex Mono", monospace; }
+code, h1.filepath, h2.filepath, a { word-wrap: break-word; overflow-wrap: anywhere; }
+code { font-size: .9em; }
+pre, pre.sourceCode {
+  border: 1px solid #a4a9b1;
+  border-radius: .18em;
+  margin: 1em 0;
+  padding: .7em;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+pre code, pre > code.sourceCode { white-space: inherit; }
+
+blockquote { margin: .75em 0; border-inline-start: .15em solid #838891; padding-inline-start: .85em; }
+hr { width: 2.3em; margin: 1.15em auto; border: 0; border-top: 1px solid #838891; }
+figure { margin: 1em auto; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+figure figure { margin: 0; }
+figure img { display: block; margin: 0 auto; }
+img, svg { max-width: 100%; height: auto; }
+#cover-image svg { height: 100%; }
+figcaption, .image-caption { margin: .45em 0 0; font-style: italic; font-size: .88em; }
+
+nav ol, .directory-contents ul, .directory-listing ul, .pathname-index ul { list-style: none; padding-left: 0; margin: .6em 0 1.1em; }
+nav li, .directory-contents li, .directory-listing li, .pathname-index li { margin: .3em 0; }
+nav ol ol, .directory-contents ul ul { margin: .25em 0 .6em 1em; }
+.directory-contents { margin: 2em 0; border-top: 1px solid #838891; }
+
+table { border-collapse: collapse; max-width: 100%; margin: 1em auto; font-size: .86em; }
+th, td { padding: .25em .4em; border-bottom: 1px solid #838891; vertical-align: top; overflow-wrap: anywhere; }
+math[display="block"], .table-wrap { display: block; max-width: 100%; overflow-x: auto; }
+
+@media (prefers-color-scheme: dark) {
+  a, .sudocode-redactor, .voice-one { color: #90bfff; }
+  .title-page .prefix, .voice-zero { color: #ff858b; }
+}

@@ -1,0 +1,35 @@
+\documentclass{article}
+\usepackage[paperwidth=600bp,paperheight=900bp,margin=0pt]{geometry}
+\usepackage{fontspec,xcolor,tikz}
+\input{ld-logo.tex}
+\pagestyle{empty}
+\IfFontExistsTF{IBM Plex Mono}
+  {\setmainfont{IBM Plex Mono}}
+  {\setmainfont{Latin Modern Mono}}
+
+\definecolor{Screen}{HTML}{18181C}
+\definecolor{Foreground}{HTML}{F8F9FB}
+\definecolor{Secondary}{HTML}{BFC1CB}
+\definecolor{Red}{HTML}{FF4549}
+\providecommand{\SudocodeVolume}{0}
+\ifnum\SudocodeVolume=0\relax
+  \newcommand{\Edition}{Volume 1: 0}
+  \newcommand{\Prefix}{/}
+\else
+  \newcommand{\Edition}{Volume 10: 1}
+  \newcommand{\Prefix}{/usr}
+\fi
+
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay,x=1bp,y=1bp,
+  every node/.style={text=Foreground,inner sep=0pt,outer sep=0pt}]
+  \fill[Screen] (current page.south west) rectangle (current page.north east);
+  \begin{scope}[shift={(current page.south west)}]
+    \node[anchor=south west] at (56,676) {\LD[100bp]};
+    \node[anchor=base west] at (56,528) {\fontsize{84}{90}\selectfont\bfseries Sudocode};
+    \node[anchor=base west,text=Secondary] at (56,264) {\fontsize{32}{38}\selectfont\Edition};
+    \node[anchor=base west,text=Red] at (56,117) {\fontsize{124}{130}\selectfont\Prefix};
+  \end{scope}
+\end{tikzpicture}
+\null
+\end{document}

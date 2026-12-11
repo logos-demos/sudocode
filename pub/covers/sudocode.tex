@@ -16,54 +16,65 @@
 
 \newcommand{\CoverType}[2]{\fontsize{#1}{#2}\selectfont}
 \newcommand{\href}[2]{#2}
+\newcommand{\ReadmeSectionBreak}{\par\penalty-150\vskip 4bp plus 1bp minus 1bp\relax}
+\newlength\PanelWidth
+\newlength\PanelHeight
+\newlength\LogoHeight
+\setlength\PanelWidth{\CoverTrimWidth}
+\setlength\PanelHeight{\CoverTrimHeight}
+\setlength\LogoHeight{.086\PanelHeight}
 \newbox\ReadmeTop
 \newbox\ReadmeRest
 
 \begin{document}
 \setbox\ReadmeRest=\vbox{%
-  \hsize=432bp
+  \hsize=.86\PanelWidth
   \raggedright
-  \parskip=3bp
-  \color{Foreground}\CoverType{9}{10}
-  \clubpenalty=10000 \widowpenalty=10000
-  \renewenvironment{quote}{\par\leftskip=9bp}{\par}
+  \parskip=1.8bp plus .6bp minus .5bp
+  \color{Foreground}\CoverType{8.4bp}{9.4bp}
+  \interlinepenalty=10000
+  \renewenvironment{quote}{\par\leftskip=10bp}{\par}
   \input{readme.tex}\par
 }
-% Split the README at the proof band. Keep the bottom clear for the barcode.
+% The README starts at 93.6% of trim height with room down to 54.5%.
+% The second part starts at 45.7% and stops above the barcode reserve.
 \vbadness=10000
 \splittopskip=0bp
-\setbox\ReadmeTop=\vsplit\ReadmeRest to 255bp
-\ifdim\dimexpr\ht\ReadmeRest+\dp\ReadmeRest\relax>210bp
+\setbox\ReadmeTop=\vsplit\ReadmeRest to .391\PanelHeight
+\ifdim\dimexpr\ht\ReadmeRest+\dp\ReadmeRest\relax>\dimexpr.457\PanelHeight-105bp\relax
   \PackageError{sudocode-cover}{The README exceeds the back panel}{Shorten the README or adjust the back-panel typography.}
 \fi
 
-\begin{tikzpicture}[remember picture,overlay,x=1bp,y=1bp,
+\begin{tikzpicture}[remember picture,overlay,x=\PanelWidth,y=\PanelHeight,
   every node/.style={text=Foreground,inner sep=0pt,outer sep=0pt}]
   \fill[Screen] ([xshift=-1bp,yshift=-1bp]current page.south west)
     rectangle ([xshift=1bp,yshift=1bp]current page.north east);
   \coordinate (back) at ([xshift=\CoverBleed,yshift=\CoverBleed]current page.south west);
   \coordinate (front) at ([xshift=\CoverFrontLeft,yshift=\CoverBleed]current page.south west);
-  \coordinate (spine) at ([xshift=\CoverSpineCenter,yshift=138bp]current page.west);
+  \coordinate (spine) at ([xshift=\CoverSpineCenter,yshift=\CoverBleed]current page.south west);
 
   \begin{scope}[shift={(front)}]
-    % Keep all marks outside the 46–54% proof stripe of the trimmed height.
-    \node at (\CoverPanelCenter,611) {\LD[45bp]};
-    \node[anchor=base] at (\CoverPanelCenter,500) {\CoverType{68}{72}\bfseries Sudocode};
-    \node[anchor=base,text=Secondary] at (\CoverPanelCenter,445) {\CoverType{20}{24}\textasciitilde\ \#};
-    \node[anchor=base,text=Secondary] at (\CoverPanelCenter,233) {\CoverType{18}{21}Vol \SudocodeVolume};
-    \node[anchor=base,text=Red] at (\CoverPanelCenter,117) {\adjustbox{max width=385bp}{%
-      \CoverType{102}{108}\SudocodePrefix}};
+    \node[anchor=west] at (.080,.893) {\LD[\LogoHeight]};
+    \node[anchor=base west] at (.080,.743) {\CoverType{68bp}{72bp}\bfseries Sudocode};
+    \node[anchor=base west,text=Secondary] at (.085,.253)
+      {\CoverType{18bp}{22bp}\CoverVolumeLabel};
+    \node[anchor=base west,text=Red] at (.080,.126)
+      {\CoverType{83bp}{88bp}\SudocodePrefix};
   \end{scope}
 
   \begin{scope}[shift={(back)}]
-    \node[anchor=base west] at (36,680) {\CoverType{17}{20}\bfseries README};
-    \node[anchor=north west] at (36,655) {\box\ReadmeTop};
-    \node[anchor=north west] at (36,326) {\box\ReadmeRest};
+    \node[anchor=base west] at (.072,.955) {\CoverType{17bp}{20bp}\bfseries README};
+    \node[anchor=north west] at (.072,.936) {\box\ReadmeTop};
+    \node[anchor=north west] at (.072,.457) {\box\ReadmeRest};
   \end{scope}
 
   \ifnum\CoverPrintedPages>79\relax
-    \node at (spine) {\adjustbox{max width=\CoverSpineSafeWidth}{%
-      \rotatebox{270}{\CoverType{16}{19}\bfseries Sudocode\quad Vol \SudocodeVolume}}};
+    \begin{scope}[shift={(spine)}]
+      \node at (0,.743) {\adjustbox{max width=\CoverSpineSafeWidth}{%
+        \rotatebox{270}{\CoverType{16bp}{19bp}\bfseries Sudocode}}};
+      \node[text=Secondary] at (0,.253) {\adjustbox{max width=\CoverSpineSafeWidth}{%
+        \rotatebox{270}{\CoverType{12bp}{15bp}\CoverVolumeLabel}}};
+    \end{scope}
   \fi
 \end{tikzpicture}
 \null

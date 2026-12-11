@@ -1,8 +1,11 @@
 \documentclass[11pt,openany]{book}
 
+\providecommand{\SudocodeTrimWidth}{7in}
+\providecommand{\SudocodeTrimHeight}{10in}
+\providecommand{\SudocodeGutter}{.90in}
 \usepackage[
-  paperwidth=7in,paperheight=10in,
-  inner=.90in,outer=.80in,top=.86in,bottom=.88in
+  paperwidth=\SudocodeTrimWidth,paperheight=\SudocodeTrimHeight,
+  inner=\SudocodeGutter,outer=.80in,top=.86in,bottom=.88in
 ]{geometry}
 \usepackage{fontspec}
 \usepackage{microtype}
@@ -60,7 +63,7 @@
 \definecolor{SudocodeScreenRed}{HTML}{EF5E5D}
 
 \providecommand{\SudocodeBuildDir}{build}
-\providecommand{\SudocodeVolume}{0}
+\providecommand{\SudocodeVolumeLabel}{Volume 1: 0}
 \providecommand{\SudocodePrefix}{/}
 \graphicspath{{\SudocodeBuildDir/}}
 \setlength{\parskip}{.39em plus .14em minus .08em}
@@ -74,7 +77,7 @@
 
 \hypersetup{
   colorlinks=true,allcolors=SudocodeBlue,
-  pdftitle={Sudocode},pdfsubject={Vol \SudocodeVolume\space \SudocodePrefix},bookmarksdepth=1
+  pdftitle={Sudocode},pdfsubject={\SudocodeVolumeLabel\space \SudocodePrefix},bookmarksdepth=1
 }
 \urlstyle{same}
 \renewcommand{\contentsname}{Directories}
@@ -217,7 +220,7 @@
   \vspace{.20in}
   {\large\textasciitilde\ \#\par}
   \vfill
-  {\large Vol \SudocodeVolume\par}
+  {\large \SudocodeVolumeLabel\par}
   \vspace{.15in}
   {\fontsize{72}{76}\selectfont\color{SudocodeScreenRed}\SudocodePrefix\par}
   \vspace*{.72in}
