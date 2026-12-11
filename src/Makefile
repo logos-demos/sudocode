@@ -23,6 +23,7 @@ ifeq ($(VOLUME),0)
 vault := $(ROOT_VAULT)
 prefix := /
 edition := --root-volume
+print-images := --print-images ../pub/ebook/images.json
 subtitle := The Book of Roots
 book := sudocode
 edition-output := build/short
@@ -154,16 +155,21 @@ build-pdf: reading-pdf := $(book).pdf
 print-interior: book := $(print-book)
 print-interior: print-options := \def\SudocodeTrimWidth{$(trim-width)in}\def\SudocodeTrimHeight{$(trim-height)in}
 print-interior: print-options += $(if $(filter lulu,$(PUBLISHER)),\def\SudocodeGutter{1.25in})
-tex-options = -usepretex='\def\SudocodeBuildDir{$(output)}\def\SudocodeVolumeLabel{$(volume-label)}\def\SudocodePrefix{$(prefix)}$(print-options)'
+# Preserve the proof pagination of the 7 × 10 Book of Roots paperback.
+ifeq ($(VOLUME)/$(PUBLISHER)/$(TRIM)/$(ALPHABETICAL),0/kdp/7x10/0)
+print-interior: print-options += \def\SudocodeBottomMargin{.94in}
+endif
+tex-options = -usepretex='\def\SudocodeBuildDir{$(output)}\def\SudocodeVolume{$(VOLUME)}\def\SudocodeVolumeLabel{$(volume-label)}\def\SudocodePrefix{$(prefix)}$(print-options)'
 
 manuscript: pull
-	flock -s ../mnt/.vaults.lock $(PYTHON) assemble.py --vault "$(vault)" --build-dir "$(output)" $(edition) $(TRANSCRIPTS)
+	flock -s ../mnt/.vaults.lock $(PYTHON) assemble.py --vault "$(vault)" --build-dir "$(output)" $(edition) $(TRANSCRIPTS) $(print-images)
 
 story-tex: manuscript
 story-tex:
 	$(PANDOC) --from="$(MARKDOWN)" \
 		--to=latex --top-level-division=chapter --no-highlight \
 		--lua-filter=dividers.lua --lua-filter=voices.lua --lua-filter=navigation.lua \
+		--lua-filter=code-examples.lua \
 		--output="$(output)/story.tex.tmp" "$(output)/story.md"
 	@if cmp -s "$(output)/story.tex.tmp" "$(output)/story.tex"; then rm "$(output)/story.tex.tmp"; else mv "$(output)/story.tex.tmp" "$(output)/story.tex"; fi
 

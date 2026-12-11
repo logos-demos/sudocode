@@ -66,7 +66,7 @@ local function layout_paragraph(paragraph)
         elseif #text > 0 or not whitespace(item) then
             local voice = at_start and item.t == "Str" and voice_macros[item.text]
             if voice then
-                item = pandoc.RawInline("latex", "\\" .. voice .. "{" .. item.text .. "}")
+                item = pandoc.RawInline("latex", "\\" .. voice .. "{}")
             end
             at_start = line_break(item) or at_start and item.t == "Space"
             text:insert(item)
@@ -102,12 +102,18 @@ local function format_math(math)
     end
 end
 
-local function format_voice_color(span)
-    for _, class in ipairs(span.classes) do
+local function format_voice_color(element)
+    for _, class in ipairs(element.classes) do
         local color = voice_colors[class]
         if color then
+            if element.t == "Div" then
+                element.content:insert(1, pandoc.RawBlock("latex",
+                    "\\begingroup\\color{" .. color .. "}\\hypersetup{allcolors=" .. color .. "}"))
+                element.content:insert(pandoc.RawBlock("latex", "\\par\\endgroup"))
+                return element
+            end
             local colored = pandoc.Inlines{pandoc.RawInline("latex", "\\textcolor{" .. color .. "}{")}
-            colored:extend(span.content)
+            colored:extend(element.content)
             colored:insert(pandoc.RawInline("latex", "}"))
             return colored
         end
@@ -141,5 +147,5 @@ end
 
 return {
     {Para = layout_paragraph, Plain = layout_paragraph, CodeBlock = format_code},
-    {Math = format_math, Table = balance_table, Span = format_voice_color}
+    {Math = format_math, Table = balance_table, Span = format_voice_color, Div = format_voice_color}
 }

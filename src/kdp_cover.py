@@ -13,6 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 ARTWORK = ROOT / "pub/covers/sudocode.tex"
 LOGO = ROOT / "src/ld-logo.tex"
+TITLE = ROOT / "src/paperback-title.tex"
 README = ROOT / "pub/covers/sudocode-readme.md"
 USERS_README = ROOT / "pub/covers/sudocode-users-readme.md"
 SUBPROCESS_ENV = {**os.environ, "LC_ALL": "C"}
@@ -136,6 +137,7 @@ def render(interior, paper, output, readme=None, volume=0, prefix="/",
         work = Path(temporary)
         (work / "cover.tex").write_text(settings + ARTWORK.read_text(encoding="utf-8"), encoding="utf-8")
         (work / "ld-logo.tex").write_bytes(LOGO.read_bytes())
+        (work / "paperback-title.tex").write_bytes(TITLE.read_bytes())
         (work / "readme.tex").write_text(readme_tex(readme), encoding="utf-8")
         tex_env = {**SUBPROCESS_ENV, "TEXMFVAR": str(work.resolve() / "texmf-var")}
         # TikZ resolves absolute page positions from the first pass's aux file.

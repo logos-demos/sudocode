@@ -1,5 +1,12 @@
 html { color-scheme: light dark; }
 
+@font-face {
+  font-family: "Sudocode Logo Text";
+  src: url("../fonts/DejaVuSans-Bold-logo.ttf") format("truetype");
+  font-weight: 700;
+}
+.sudocode-logo-text { font-family: "Sudocode Logo Text", "DejaVu Sans", sans-serif; font-style: normal; font-weight: 700; }
+
 body {
   max-width: 42em;
   margin: 5% auto;
@@ -10,42 +17,45 @@ body {
   orphans: 2;
 }
 
-#cover { margin: 0; padding: 0; max-width: none; text-align: center; }
-#cover-image { height: 100vh; width: 100%; }
-
-.title-page { margin: 14% 0 0; text-align: center; }
-.title-page h1 { font-size: 2.7em; margin: 0 0 .75em; }
-.title-page p { margin: .3em 0; }
-.edition, .prompt { font-family: monospace; }
-.subtitle { font-style: italic; }
-.title-page .prefix { margin-top: .25em; font-size: 3em; line-height: 1.1; color: #a3273d; }
-.title-page .prompt { margin-top: 1.6em; }
+#cover, #inside-title { margin: 0; padding: 0; max-width: none; text-align: center; }
+#inside-title { background: #fff; color: #000; color-scheme: light; }
+#cover-image, .title-page { height: 100vh; width: 100%; }
 
 h1, h2, h3, h4, h5, h6 { break-after: avoid; page-break-after: avoid; line-height: 1.22; }
 h1, h2, nav, .directory-contents, .directory-listing, .pathname-index { font-family: monospace; }
 h1 { font-size: 1.8em; }
-h2 { font-size: 1.4em; }
+h2 { font-size: 1.55em; }
+h3 { font-size: 1.28em; }
+h2 a, h3 a { color: inherit; }
+div.sudocode-voice-one a, div.sudocode-voice-two a { color: inherit; }
 h1.filepath, h2.filepath { margin: 1em 0 .75em; border-bottom: 1px solid #838891; padding-bottom: .35em; }
 h1.filepath code, h2.filepath code { font-size: inherit; }
+section.file-page-break { break-before: page; page-break-before: always; }
 h3, h4, h5, h6 { margin: 1.4em 0 .5em; }
-h4.group-heading { font-size: 1.25em; color: #a3273d; }
+h4.group-heading { font-size: 1.25em; }
 h4.group-heading .group-symbol { font-size: 1.2em; }
 h4.group-heading .group-koppa { font-family: "Liberation Mono", "Noto Sans", "DejaVu Sans", sans-serif; }
 p { margin: 0 0 .8em; }
 
-a, .sudocode-redactor, .voice-two, .sudocode-voice-two, .sudocode-closing-goto { color: #1c51a6; }
+a, h3, .sudocode-redactor, .voice-two, .sudocode-voice-two, .sudocode-closing-goto { color: #1c51a6; }
 a { text-decoration: underline; }
 .footnote-ref { font-size: .75em; line-height: 0; vertical-align: super; }
+.footnotes { counter-reset: footnote; }
+.footnotes > aside[role="doc-footnote"] { counter-increment: footnote; }
+.footnotes > aside[role="doc-footnote"] > :first-child::before { content: counter(footnote) ". "; }
 .voice-zero, .sudocode-voice-zero { color: CanvasText; }
-.voice-one, .sudocode-voice-one { color: #a3273d; }
+h2, .voice-one, .sudocode-voice-one, h4.group-heading,
+.sudocode-python .kw, .sudocode-python .cf, .sudocode-code-label-one { color: #a3273d; }
+.sudocode-python .co, .sudocode-python .fu, .sudocode-python .bu { color: #1c51a6; }
 .voice-zero, .voice-one, .voice-two, .goto-label { font-family: monospace; }
 .voice-zero, .voice-one, .voice-two { font-size: 1.2em; }
+.voice-one .voice-digit { font-size: .875em; }
 .goto-label { font-weight: bold; }
 .sudocode-closing-dialogue p { margin: 0; }
 .sudocode-closing-dialogue .voice-zero,
 .sudocode-closing-dialogue .voice-one,
 .sudocode-closing-dialogue .voice-two { line-height: 1; }
-.sudocode-closing-goto { text-align: center; }
+.sudocode-closing-goto, .sudocode-centered { text-align: center; }
 .sudocode-closing-goto code { font-size: 1em; }
 
 code, pre, a.filepath { font-family: "IBM Plex Mono", monospace; }
@@ -63,16 +73,11 @@ pre, pre.sourceCode {
 pre code, pre > code.sourceCode { white-space: inherit; }
 
 blockquote { margin: .75em 0; border-inline-start: .15em solid #838891; padding-inline-start: .85em; }
-.sudocode-divider { margin: 1.15em 0; text-align: center; line-height: 0; }
-.sudocode-divider span { display: inline-block; width: 1.25em; margin: 0 .11em; border-top: .1em solid; }
-.sudocode-divider .bit-0 { color: #000; }
-.sudocode-divider .bit-1 { color: #a3273d; }
-.sudocode-divider .bit-2 { color: #1c51a6; }
 figure { margin: 1em auto; text-align: center; break-inside: avoid; page-break-inside: avoid; }
 figure figure { margin: 0; }
 figure img { display: block; margin: 0 auto; }
 img, svg { max-width: 100%; height: auto; }
-#cover-image svg { height: 100%; }
+#cover-image svg, .title-page svg { display: block; width: 100%; height: 100%; }
 figcaption, .image-caption { margin: .45em 0 0; font-style: italic; font-size: .88em; }
 
 nav ol, .directory-contents ul, .directory-listing ul, .pathname-index ul { list-style: none; padding-left: 0; margin: .6em 0 1.1em; }
@@ -85,9 +90,9 @@ th, td { padding: .25em .4em; border-bottom: 1px solid #838891; vertical-align: 
 math[display="block"], .table-wrap { display: block; max-width: 100%; overflow-x: auto; }
 
 @media (prefers-color-scheme: dark) {
-  .sudocode-divider .bit-0 { color: #f4f4f4; }
-  .sudocode-divider .bit-1 { color: #ff858b; }
-  .sudocode-divider .bit-2 { color: #90bfff; }
-  a, .sudocode-redactor, .voice-two, .sudocode-voice-two, .sudocode-closing-goto { color: #90bfff; }
-  .title-page .prefix, .voice-one, .sudocode-voice-one, h4.group-heading { color: #ff858b; }
+  a, h3, .sudocode-redactor, .voice-two, .sudocode-voice-two, .sudocode-closing-goto,
+  .sudocode-python .co, .sudocode-python .fu, .sudocode-python .bu { color: #90bfff; }
+  h2, .voice-one, .sudocode-voice-one, h4.group-heading,
+  .sudocode-python .kw, .sudocode-python .cf, .sudocode-code-label-one { color: #ff858b; }
+  .sudocode-adaptive-ink img { filter: invert(1); }
 }

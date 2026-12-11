@@ -7,6 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from functools import cache
 from hashlib import sha256
+import json
 from pathlib import Path
 import os
 import posixpath
@@ -34,7 +35,7 @@ GOTO = re.compile(r"\bgoto\s*:?\s*$", re.IGNORECASE)
 FOOTNOTE = re.compile(r"\[\^([^]\n]+)\]")
 SPAN = re.compile(r"</?span(?: [^>]*?)?>", re.IGNORECASE)
 CAPTION = re.compile(r'<span style="display: block; text-align: center; font-style: italic;">(.*?)</span>')
-COLORED_SPAN = re.compile(r'<span class="(sudocode-(?:redactor|voice-zero|voice-one|voice-two))">([^<>]+)</span>')
+STYLED_SPAN = re.compile(r'<span class="(sudocode-(?:redactor|voice-zero|voice-one|voice-two|logo-text))">([^<>]+)</span>')
 HTML_IMAGE = re.compile(r'(?i)<img\s+src="([^"]+)"([^>]*)>')
 OBSIDIAN_COMMENT = re.compile(r"%%.*?%%")
 TRANSCRIPT_MARKER = "%% book-image-transcript"
@@ -84,13 +85,20 @@ def heading_key(text):
 
 def print_path(path):
     if path == "README.md":
-        return "/boot/loader"
-    return "/" + path.removesuffix(".md")
+        return "/boot"
+    display = "/" + path.removesuffix(".md")
+    if display.startswith(("/boot/", "/usr/boot/")):
+        display = re.sub(r"(?<=/)0x[0-9a-fA-F]+-", "", display)
+    return display
 
 
 def path_code(path, section=""):
     fragment = "#" + section.replace("`", "").strip() if section else ""
     return "`" + print_path(path) + fragment + "`"
+
+
+def figure_stem(path):
+    return "print-" + sha256(path.encode()).hexdigest()[:16]
 
 
 @cache
@@ -171,10 +179,11 @@ class Note:
 
 class Vault:
     def __init__(self, root, transcripts=False, build=BUILD, short=False, prefix=None, base_vault=None,
-                 *, root_volume=False, alphabetical=False):
+                 *, root_volume=False, alphabetical=False, print_images=None):
         self.root = root
         self.transcripts = transcripts
         self.build = build
+        self.print_images = print_images or {}
         self.files = {}
         self.names = defaultdict(list)
         for parent, directories, names in os.walk(self.root):
@@ -228,6 +237,7 @@ class Vault:
         self.missing_embeds = set()
         self.missing_gotos = set()
         self.explicit_gotos = set()
+        self.printed = set()
 
     def resolve(self, target, source):
         normalized = unquote(target).lstrip("/")
@@ -327,7 +337,7 @@ class Vault:
         extension = (".png" if header.startswith(b"\x89PNG\r\n\x1a\n") else
                      ".jpg" if header.startswith(b"\xff\xd8\xff") else
                      ".pdf" if header.startswith(b"%PDF-") else None)
-        name = "print-" + sha256(path.encode()).hexdigest()[:16] + (extension or ".png")
+        name = figure_stem(path) + (extension or ".png")
         target = self.build / "images" / name
         if not target.exists() or target.stat().st_mtime_ns < source.stat().st_mtime_ns:
             with TemporaryDirectory(dir=target.parent) as staging:
@@ -357,16 +367,22 @@ class Vault:
         return self.link(path_code(path, section), destination) + "{.filepath}"
 
     def goto(self, path, section):
+        label = "Return" if path in self.printed else "Goto"
         if destination := self.destination(path, section):
-            return self.path_link(path, destination, section)
+            return f"{label}: {self.path_link(path, destination, section)}"
         if path in self.notes and path not in self.edition:
-            return path_code(path, section)
+            return f"{label}: {path_code(path, section)}"
         return None
 
     def image(self, path, width=""):
         if figure := self.figure(path):
-            size = f"{{width={width}}}" if width else ""
-            return f"![]({figure}){size}"
+            attributes = []
+            if width:
+                attributes.append(f"width={width}")
+            if print_source := self.print_images.get(path):
+                attributes.append(f'data-print-source="{print_source}"')
+            suffix = "{" + " ".join(attributes) + "}" if attributes else ""
+            return f"![]({figure}){suffix}"
         return None
 
     def wiki(self, match, source, anchor, ancestors, goto):
@@ -393,7 +409,8 @@ class Vault:
                 return jump
             self.missing_gotos.add((source, reference))
         destination = destination or self.destination(path, "")
-        return self.link(label, destination) if destination else label
+        linked_label = self.link(label, destination) if destination else label
+        return "Goto: " + linked_label if goto else linked_label
 
     def render(self, lines, path, anchor, ancestors):
         body = []
@@ -422,7 +439,7 @@ class Vault:
 
             line = CAPTION.sub(r"[_\1_]{.image-caption}", line)
             line = HTML_IMAGE.sub(html_image, line)
-            line = COLORED_SPAN.sub(r"[\2]{.\1}", line)
+            line = STYLED_SPAN.sub(r"[\2]{.\1}", line)
             line = SPAN.sub("", line).replace("\xa0", " ")
             line = re.sub(r"^(\s*>\s*)\[![^\]]+\][+-]?\s*", r"\1", line)
             pieces = []
@@ -431,7 +448,7 @@ class Vault:
                 prefix = line[offset:item.start()]
                 goto = GOTO.search(prefix) if not item["fence"] and not item[1] else None
                 if goto:
-                    prefix = prefix[:goto.start()] + "Goto: "
+                    prefix = prefix[:goto.start()]
                 pieces.append(footnotes(prefix))
                 pieces.append(item[0] if item["fence"] else
                               self.wiki(item, path, f"{anchor}-embed-{index}-{item.start()}", ancestors, goto))
@@ -459,6 +476,7 @@ def main():
                         help="show draft transcriptions alongside their original images")
     parser.add_argument("--vault", type=Path, default=DEFAULT_VAULT, help="path to the Obsidian vault")
     parser.add_argument("--build-dir", type=Path, default=BUILD, help="directory for the manuscript and figures")
+    parser.add_argument("--print-images", type=Path, help="manifest of print image replacements")
     parser.add_argument("--alphabetical", action="store_true",
                         help="sort the selected notes by pathname and add a file list after the contents")
     selection = parser.add_mutually_exclusive_group()
@@ -473,8 +491,15 @@ def main():
     if args.base_vault is not None and not args.base_vault.is_dir():
         parser.error(f"base vault is not a directory: {args.base_vault}")
     prefix = args.prefix.strip("/") + "/" if args.prefix else None
+    print_images = {}
+    if args.print_images:
+        entries = json.loads(args.print_images.read_text(encoding="utf-8"))
+        print_images = {
+            path: os.path.relpath(args.print_images.parent / entry["print"])
+            for path, entry in entries.items() if "print" in entry
+        }
     vault = Vault(root, args.image_transcripts, args.build_dir, args.short, prefix, args.base_vault,
-                  root_volume=args.root_volume, alphabetical=args.alphabetical)
+                  root_volume=args.root_volume, alphabetical=args.alphabetical, print_images=print_images)
     if not vault.edition:
         parser.error(f"no notes in {root} matched the edition selection")
     (vault.build / "images").mkdir(parents=True, exist_ok=True)
@@ -492,6 +517,7 @@ def main():
     if "README.md" not in vault.edition and (args.alphabetical or prefix or args.base_vault is not None):
         output.extend(contents)
     directory = None
+    listed_lost_found = False
     chapter_prefix = prefix or ("usr/" if args.base_vault is not None else None)
     for path, note in vault.edition.items():
         if path == "README.md":
@@ -507,6 +533,14 @@ def main():
                 directory = chapter
                 chapter_path = f"/{chapter}/" if chapter else "/"
                 output.append(f"# `{chapter_path}` {{.filepath}}")
+                if chapter == "lost+found" and not listed_lost_found:
+                    paths = sorted(
+                        (entry for entry in vault.edition if entry.startswith("lost+found/")),
+                        key=lambda entry: (entry != "lost+found/fsck.md", entry),
+                    )
+                    links = [f"[{path_code(entry)}](#{vault.edition[entry].anchor})" for entry in paths]
+                    output.append("::: {.directory-listing}\n" + "\n".join(links) + "\n:::")
+                    listed_lost_found = True
             page_break = "" if first_in_directory else " .file-page-break"
             output.append(f"## {path_code(path)} {{#{note.anchor} .filepath{page_break}}}")
         if note.symlink is not None:
@@ -522,11 +556,12 @@ def main():
         if target:
             if (path, target) not in vault.explicit_gotos:
                 if jump := vault.goto(target, section):
-                    output.append(f"Goto: {jump}")
+                    output.append(jump)
                 else:
                     vault.missing_gotos.add((path, target + ("#" + section if section else "")))
         if path == "README.md":
             output.extend(contents)
+        vault.printed.add(path)
 
     if not (args.short or args.root_volume or args.alphabetical):
         index = [f"[`{print_path(path)}`](#{note.anchor})" for path, note in vault.edition.items()]

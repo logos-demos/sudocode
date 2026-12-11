@@ -38,7 +38,21 @@ function Link(link)
     end
 end
 
+function Image(image)
+    local print_source = image.attributes["data-print-source"]
+    if print_source then
+        image.src = print_source
+        image.attributes["data-print-source"] = nil
+        return image
+    end
+end
+
 function Span(span)
+    if span.classes:includes("sudocode-logo-text") then
+        span.content:insert(1, pandoc.RawInline("latex", "{\\texorpdfstring{\\upshape\\SudocodeLogoText}{}"))
+        span.content:insert(pandoc.RawInline("latex", "}"))
+        return span.content
+    end
     if span.classes:includes("group-symbol") then
         local font = span.classes:includes("group-koppa") and "\\SudocodeKoppaFont" or ""
         local grouped = pandoc.Inlines{pandoc.RawInline("latex", "{\\LARGE" .. font .. " ")}
@@ -62,8 +76,13 @@ function Div(div)
         div.content:insert(pandoc.RawBlock("latex", "\\end{SudocodeClosingGoto}"))
         return div.content
     end
+    if div.classes:includes("sudocode-centered") then
+        div.content:insert(1, pandoc.RawBlock("latex", "\\begingroup\\centering"))
+        div.content:insert(pandoc.RawBlock("latex", "\\par\\endgroup"))
+        return div.content
+    end
     local entry
-    if div.classes:includes("pathname-index") then
+    if div.classes:includes("pathname-index") or div.classes:includes("directory-listing") then
         entry = "\\SudocodePathEntry"
     elseif div.classes:includes("file-index") then
         entry = "\\SudocodeFileEntry"

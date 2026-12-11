@@ -1,7 +1,27 @@
 -- Adapt the vault's HTML to the XHTML required by EPUB readers.
+local assets = {}
+local catalog = os.getenv("SUDOCODE_EPUB_IMAGES")
+if catalog then
+  local file = assert(io.open(catalog, "r"))
+  assets = pandoc.json.decode(file:read("*a"))
+  file:close()
+end
+
 local function raw_inline(raw)
   if raw.format == "html" and raw.text == "<br>" then
     return pandoc.LineBreak()
+  end
+end
+
+local function inline_math(math)
+  -- Keep this simple function at the text baseline in ebook readers.
+  if math.mathtype == "InlineMath" and math.text == "E(x)" then
+    return {
+      pandoc.Emph("E"),
+      pandoc.Str("("),
+      pandoc.Emph("x"),
+      pandoc.Str(")"),
+    }
   end
 end
 
@@ -21,13 +41,26 @@ local function raw_block(raw)
 end
 
 local function screen_image(image)
-  if image.src:match("^images/print%-%x+%.pdf$") then
-    image.src = image.src:gsub("%.pdf$", ".png")
-    return image
+  image.attributes["data-print-source"] = nil
+  local asset = assets[image.src]
+  if asset and asset.src then
+    image.src = asset.src
+    if asset.alt and asset.alt ~= "" then
+      image.caption = pandoc.Inlines{pandoc.Str(asset.alt)}
+    end
   end
+  return image
 end
 
-local function shell_answer(block)
+local function screen_code(block)
+  if block.text:match("^; justabit%.asm\n") then
+    block.text = block.text:gsub("\n([ \t]*)([^ \t;\n][^;\n]-)[ \t]+(;[^\n]*)",
+      function(indent, instruction, comment)
+        return "\n" .. indent .. comment .. "\n" .. indent .. instruction
+      end)
+    return block
+  end
+
   if not block.classes:includes("sudocode-shell-answer") then
     return
   end
@@ -49,6 +82,7 @@ local line_classes = {
   ["1:"] = "voice-one",
   ["2:"] = "voice-two",
   ["Goto:"] = "goto-label",
+  ["Return:"] = "goto-label",
 }
 
 local function layout(paragraph)
@@ -77,15 +111,32 @@ local function layout(paragraph)
       flush()
       local caption = inlines[i + 2]
       if line_break(inlines[i + 1]) and caption and caption.t == "Span" and caption.classes:includes("image-caption") then
-        item.caption = pandoc.Inlines{pandoc.Str(pandoc.utils.stringify(caption.content))}
-        result:insert(pandoc.Figure({pandoc.Plain{item}}, {long = {pandoc.Plain(caption.content)}}))
         i = i + 2
+      else
+        caption = nil
+      end
+      local asset = assets[item.src]
+      if asset and asset.markdown then
+        local blocks = pandoc.read(asset.markdown, "markdown").blocks
+        if caption then
+          blocks:insert(pandoc.Plain{caption})
+        end
+        result:insert(pandoc.Div(blocks, pandoc.Attr("", {"image-transcript"})))
+      elseif caption then
+        if #item.caption == 0 then
+          item.caption = pandoc.Inlines{pandoc.Str(pandoc.utils.stringify(caption.content))}
+        end
+        result:insert(pandoc.Figure({pandoc.Plain{item}}, {long = {pandoc.Plain(caption.content)}}))
       else
         result:insert(pandoc.Figure({pandoc.Plain{item}}))
       end
     elseif #text > 0 or not line_break(item) then
       if at_line_start and item.t == "Str" and line_classes[item.text] then
-        item = pandoc.Span({item}, pandoc.Attr("", {line_classes[item.text]}))
+        local label = {item}
+        if item.text == "1:" then
+          label = {pandoc.Span({pandoc.Str("1")}, pandoc.Attr("", {"voice-digit"})), pandoc.Str(":")}
+        end
+        item = pandoc.Span(label, pandoc.Attr("", {line_classes[item.text]}))
       end
       at_line_start = line_break(item)
       text:insert(item)
@@ -98,43 +149,37 @@ end
 
 local function directory_contents(doc)
   local directories = {}
-  local listings = {}
   local entries = {}
-  local directory, listing
+  local directory
   for _, block in ipairs(doc.blocks) do
     if block.t == "Header" and block.classes:includes("filepath") then
       local path = pandoc.utils.stringify(block.content)
       local link = pandoc.Link(block.content, "#" .. block.identifier)
-      if block.level == 1 and path:sub(-1) == "/" then
-        directory = directories[path]
-        if not directory then
-          directory = pandoc.BulletList{}
-          directories[path] = directory
-          entries[#entries + 1] = {pandoc.Plain{link}, directory}
+      if block.level == 1 then
+        directory = nil
+        if path:sub(-1) == "/" then
+          directory = directories[path]
+          if not directory then
+            directory = pandoc.BulletList{}
+            directories[path] = directory
+            entries[#entries + 1] = {pandoc.Plain{link}, directory}
+          end
+        else
+          entries[#entries + 1] = {pandoc.Plain{link}}
         end
-        listing = pandoc.BulletList{}
-        listings[block.identifier] = listing
       elseif block.level == 2 and directory then
-        local entry = {pandoc.Plain{link}}
-        directory.content:insert(entry)
-        listing.content:insert(entry)
+        directory.content:insert({pandoc.Plain{link}})
       end
     end
   end
 
   return doc:walk{
-    Header = function(header)
-      local files = listings[header.identifier]
-      if files and #files.content > 0 then
-        return {header, pandoc.Div({files}, pandoc.Attr("", {"directory-listing"}))}
-      end
-    end,
     Div = function(div)
       if div.classes:includes("directory-contents") then
         div.content = {pandoc.Header(3, "Directories"), pandoc.BulletList(entries)}
         return div
       end
-      if div.classes:includes("pathname-index") then
+      if div.classes:includes("pathname-index") or div.classes:includes("directory-listing") then
         local paths = {}
         div:walk{Link = function(link) paths[#paths + 1] = {pandoc.Plain{link}} end}
         div.content = {pandoc.BulletList(paths)}
@@ -148,7 +193,7 @@ local function directory_contents(doc)
 end
 
 return {
-  {RawInline = raw_inline, RawBlock = raw_block, Image = screen_image, CodeBlock = shell_answer},
+  {RawInline = raw_inline, RawBlock = raw_block, Image = screen_image, Math = inline_math, CodeBlock = screen_code},
   {Para = layout, Plain = layout},
   {Pandoc = directory_contents},
 }

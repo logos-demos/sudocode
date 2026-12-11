@@ -8,8 +8,8 @@ of Users (`/usr`), which builds and opens `src/sudocode-usr.pdf`. Use
 Run `make short` to build and open The Book of Roots as `src/sudocode-short.pdf`.
 It follows the manuscript's handoffs from the README through lost+found and
 `/etc/group` to `/root/bin/sleep`. From there, the Gotos lead through
-`/bin/reboot` and end at the creation shell, `/boot/this/book/0x3-userspace/א.sh`.
-The last Goto points back to the earlier `/lost+found/fsck` scene. The printed
+`/bin/reboot` and end at the creation shell, `/boot/this/book/userspace/א.sh`.
+The closing Return points back to the earlier `/lost+found/fsck` scene. The printed
 `/bin/bashbug` and `/bin/atbash` pages sit just before reboot and can be
 opened by pathname.
 To assemble only the earlier route through sleep, run
@@ -56,6 +56,18 @@ The release targets locate the Logos Demos `book-release` tool or fetch a
 shallow checkout into `src/logos-demos`. Set `BOOK_RELEASE` to use another
 copy. Outlining uses Ghostscript and Poppler, and EPUB builds use EPUBCheck.
 
+## Volume 1 figures
+
+`pub/ebook/images.json` maps vault-relative image paths to EPUB variants.
+For an individual image, set `"use"` to an available `"resize"`, `"ocr"`, `"comic"`
+or `"contrast"` entry. The paths for those entries are relative to the
+manifest. Choose `"original"` to use the vault art with the standard EPUB
+image encoding. Images without a selection use the compact screen encoding.
+`make root-ebook` uses these choices. For a comparison with the original art
+throughout, use `make root-ebook EBOOK_IMAGES=original`.
+A `"print"` entry selects artwork for the print edition using a path relative
+to the same manifest.
+
 ## Manuscript and toolchain
 
 The build uses Git, flock, Python 3, Pandoc, LuaLaTeX with latexmk, ImageMagick,
@@ -73,12 +85,13 @@ Users build leaves these files in the vault for later editing. Mark any new
 redactor prose with `<span class="sudocode-redactor">…</span>` to render it
 in blue in the PDF, EPUB, and vault preview.
 Wiki links jump to files and headings within the volume. Narrative jumps display the full
-destination as `Goto: /path/name`, with `#Heading` for jumps within a file.
+destination as `Goto: /path/name` or `Return: /path/name` for a previously visited file,
+with `#Heading` when the jump targets a heading.
 `assemble.py` adds that line for narrative handoffs conveyed by prose links or
 the old reading order.
 
-Narrative dividers in print and EPUB count `000` through `111` with three
-marks, then cycle back to `000`. On a white page black is zero and red is one.
+EPUB uses ordinary horizontal rules for narrative dividers. In print, the three
+marks count `000` through `111`, then cycle back to `000`. Black is zero and red is one.
 Volume 2 is planned to switch the divider count to base 3 when @2 (Software
 2.0) enters the story, with black for zero, red for one, and blue for two.
 
