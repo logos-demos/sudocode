@@ -85,6 +85,15 @@ local function format_math(math)
     end
 end
 
+local function format_redactor(span)
+    if span.classes:includes("sudocode-redactor") then
+        local colored = pandoc.Inlines{pandoc.RawInline("latex", "\\textcolor{SudocodeBlue}{")}
+        colored:extend(span.content)
+        colored:insert(pandoc.RawInline("latex", "}"))
+        return colored
+    end
+end
+
 local function balance_table(table)
     local columns = table.colspecs
     -- Pipe-table padding can leave columns too narrow for even their headings.
@@ -112,5 +121,5 @@ end
 
 return {
     {Para = layout_paragraph, Plain = layout_paragraph, HorizontalRule = horizontal_rule, CodeBlock = format_code},
-    {Math = format_math, Table = balance_table}
+    {Math = format_math, Table = balance_table, Span = format_redactor}
 }

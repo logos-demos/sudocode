@@ -21,10 +21,10 @@
 
 \begin{document}
 \setbox\ReadmeRest=\vbox{%
-  \hsize=368bp
+  \hsize=432bp
   \raggedright
   \parskip=3bp
-  \color{Foreground}\CoverType{8.2}{9.25}
+  \color{Foreground}\CoverType{9}{10}
   \clubpenalty=10000 \widowpenalty=10000
   \renewenvironment{quote}{\par\leftskip=9bp}{\par}
   \input{readme.tex}\par
@@ -32,8 +32,8 @@
 % Split the README at the proof band. Keep the bottom clear for the barcode.
 \vbadness=10000
 \splittopskip=0bp
-\setbox\ReadmeTop=\vsplit\ReadmeRest to 232bp
-\ifdim\dimexpr\ht\ReadmeRest+\dp\ReadmeRest\relax>189bp
+\setbox\ReadmeTop=\vsplit\ReadmeRest to 255bp
+\ifdim\dimexpr\ht\ReadmeRest+\dp\ReadmeRest\relax>210bp
   \PackageError{sudocode-cover}{The README exceeds the back panel}{Shorten the README or adjust the back-panel typography.}
 \fi
 
@@ -41,24 +41,24 @@
   every node/.style={text=Foreground,inner sep=0pt,outer sep=0pt}]
   \fill[Screen] ([xshift=-1bp,yshift=-1bp]current page.south west)
     rectangle ([xshift=1bp,yshift=1bp]current page.north east);
-  \coordinate (back) at ([xshift=9bp,yshift=9bp]current page.south west);
-  \coordinate (front) at ([xshift=\CoverFrontLeft,yshift=9bp]current page.south west);
-  \coordinate (spine) at ([xshift=\CoverSpineCenter,yshift=124bp]current page.west);
+  \coordinate (back) at ([xshift=\CoverBleed,yshift=\CoverBleed]current page.south west);
+  \coordinate (front) at ([xshift=\CoverFrontLeft,yshift=\CoverBleed]current page.south west);
+  \coordinate (spine) at ([xshift=\CoverSpineCenter,yshift=138bp]current page.west);
 
   \begin{scope}[shift={(front)}]
-    % The KDP proof stripe occupies about 309–339 bp from the trimmed bottom.
-    \node at (216,550) {\LD[40bp]};
-    \node[anchor=base] at (216,449) {\CoverType{61}{65}\bfseries Sudocode};
-    \node[anchor=base,text=Secondary] at (216,399) {\CoverType{18}{22}\textasciitilde\ \#};
-    \node[anchor=base,text=Secondary] at (216,210) {\CoverType{16}{19}Vol \SudocodeVolume};
-    \node[anchor=base,text=Red] at (216,105) {\adjustbox{max width=330bp}{%
-      \CoverType{92}{98}\SudocodePrefix}};
+    % Keep all marks outside the 46–54% proof stripe of the trimmed height.
+    \node at (\CoverPanelCenter,611) {\LD[45bp]};
+    \node[anchor=base] at (\CoverPanelCenter,500) {\CoverType{68}{72}\bfseries Sudocode};
+    \node[anchor=base,text=Secondary] at (\CoverPanelCenter,445) {\CoverType{20}{24}\textasciitilde\ \#};
+    \node[anchor=base,text=Secondary] at (\CoverPanelCenter,233) {\CoverType{18}{21}Vol \SudocodeVolume};
+    \node[anchor=base,text=Red] at (\CoverPanelCenter,117) {\adjustbox{max width=385bp}{%
+      \CoverType{102}{108}\SudocodePrefix}};
   \end{scope}
 
   \begin{scope}[shift={(back)}]
-    \node[anchor=base west] at (32,605) {\CoverType{15}{18}\bfseries README};
-    \node[anchor=north west] at (32,585) {\box\ReadmeTop};
-    \node[anchor=north west] at (32,295) {\box\ReadmeRest};
+    \node[anchor=base west] at (36,680) {\CoverType{17}{20}\bfseries README};
+    \node[anchor=north west] at (36,655) {\box\ReadmeTop};
+    \node[anchor=north west] at (36,326) {\box\ReadmeRest};
   \end{scope}
 
   \ifnum\CoverPrintedPages>79\relax

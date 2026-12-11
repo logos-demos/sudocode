@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the outlined Sudocode paperback wrap for a finished 6 x 9 interior."""
+"""Render the outlined Sudocode paperback wrap for a finished 7 x 10 interior."""
 
 import argparse
 import os
@@ -15,9 +15,9 @@ ARTWORK = ROOT / "pub/covers/sudocode.tex"
 LOGO = ROOT / "src/ld-logo.tex"
 README = ROOT / "mnt/root/README.md"
 SUBPROCESS_ENV = {**os.environ, "LC_ALL": "C"}
-TRIM_WIDTH, TRIM_HEIGHT = 432, 648  # PDF points
+TRIM_WIDTH, TRIM_HEIGHT = 504, 720  # PDF points
 BLEED = 9  # 0.125 in
-# KDP paperback stock in inches per page, with page limits for 6 x 9 in.
+# KDP paperback stock in inches per page, with page limits for 7 x 10 in.
 # https://kdp.amazon.com/en_US/help/topic/G201953020
 # https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6
 PAPER = {
@@ -48,21 +48,25 @@ def readme_tex(path):
                "--to=latex", input=markdown)
 
 
-def interior_pages(interior, paper):
+def check_interior_trim(interior):
     pages = int(run("qpdf", "--show-npages", interior))
-    printed_pages = pages + pages % 2
-    _, minimum, maximum = PAPER[paper]
-    if not minimum <= printed_pages <= maximum:
-        raise ValueError(f"{paper} requires {minimum} to {maximum} pages, got {pages}")
-
     info = run("pdfinfo", "-f", "1", "-l", str(pages), "-box", interior)
     boxes = re.findall(r"^Page\s+\d+\s+(?:MediaBox|CropBox):\s+(.+)$", info, re.M)
     rotations = re.findall(r"^Page\s+\d+\s+rot:\s+(\d+)$", info, re.M)
     expected_box = (0, 0, TRIM_WIDTH, TRIM_HEIGHT)
     if len(boxes) != 2 * pages or any(tuple(map(float, box.split())) != expected_box for box in boxes):
-        raise ValueError("all interior pages must have a 6 x 9 in MediaBox and CropBox")
+        raise ValueError("all interior pages must have a 7 x 10 in MediaBox and CropBox")
     if rotations != ["0"] * pages:
         raise ValueError("all interior pages must be upright")
+    return pages
+
+
+def interior_pages(interior, paper):
+    pages = check_interior_trim(interior)
+    printed_pages = pages + pages % 2
+    _, minimum, maximum = PAPER[paper]
+    if not minimum <= printed_pages <= maximum:
+        raise ValueError(f"{paper} requires {minimum} to {maximum} pages, got {pages}")
     return printed_pages
 
 
@@ -74,6 +78,8 @@ def render(interior, paper, output, readme=README, volume=0, prefix="/"):
     lengths = {
         "CoverWidth": width,
         "CoverHeight": height,
+        "CoverBleed": BLEED,
+        "CoverPanelCenter": TRIM_WIDTH / 2,
         "CoverFrontLeft": BLEED + TRIM_WIDTH + spine,
         "CoverSpineCenter": BLEED + TRIM_WIDTH + spine / 2,
         "CoverSpineSafeWidth": spine - 9,  # 0.0625 in clear at both folds
@@ -115,7 +121,7 @@ def render(interior, paper, output, readme=README, volume=0, prefix="/"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("interior", type=Path)
-    parser.add_argument("output", type=Path)
+    parser.add_argument("output", type=Path, nargs="?", help="omit to check the interior trim only")
     parser.add_argument("--paper", choices=PAPER, default="premium-color")
     parser.add_argument("--readme", type=Path, default=README)
     parser.add_argument("--volume", type=int, default=0)
@@ -125,10 +131,13 @@ def main():
         parser.error("--volume must be nonnegative")
     if not re.fullmatch(r"/[A-Za-z0-9./-]*", args.prefix):
         parser.error("--prefix must be an absolute path containing only letters, digits, periods, hyphens and slashes")
-    if args.interior.resolve() == args.output.resolve():
+    if args.output is not None and args.interior.resolve() == args.output.resolve():
         parser.error("choose an output path separate from the interior")
     try:
-        render(args.interior, args.paper, args.output, args.readme, args.volume, args.prefix)
+        if args.output is None:
+            check_interior_trim(args.interior)
+        else:
+            render(args.interior, args.paper, args.output, args.readme, args.volume, args.prefix)
     except subprocess.CalledProcessError as error:
         if error.output:
             print(error.output, file=sys.stderr)

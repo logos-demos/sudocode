@@ -28,15 +28,16 @@ Set `PUBLISH_EBOOK=0` to skip the EPUB. Run
 Set `BOOK_RELEASE` to use another copy of the tool.
 The vectorized PDF uses Ghostscript and Poppler. EPUB builds use EPUBCheck.
 
-Run `make publish-kdp` for the selected volume's paperback pair, subject to
-the selected paper stock's page limit. Vol 1 paperback files go in
-`pub/kdp/usr/` when the interior fits. The 6 × 9
-inch no-bleed interior insets the title-page artwork. The cover uses a ⅛ inch
-bleed and a spine sized from the outlined interior. The default is
+Run `make publish-kdp` for the Vol 0 paperback interior and wrap in
+`pub/kdp/`. Run `make publish-kdp VOLUME=1` for the Vol 1 pair in
+`pub/kdp/usr/`. Both use a 7 × 10 inch no-bleed interior with inset
+title-page artwork. The cover uses a ⅛-inch bleed and a spine sized from the
+outlined interior. The default is
 `KDP_PAPER=premium-color`. Choose `standard-color`,
 `white`, or `cream` if that matches the KDP print setup. To package an existing
 outlined interior, pass `COVER_INTERIOR=/path/to/interior.pdf`. Run `make cover`
-to render a standalone wrap from the packaged or built interior. The wrap
+to render a standalone wrap from a 7 × 10 packaged or built interior. It
+builds a fresh interior if the cached copies use an older trim. The wrap
 goes in `src/build/` for Vol 0 and `src/build/users/` for Vol 1.
 Pass `COVER_INTERIOR` for a different interior and `COVER_OUTPUT`
 for a different destination. The cover artwork is in `pub/covers/sudocode.tex`.
@@ -51,6 +52,10 @@ additions can live under `/usr`, `/etc`, or any other directory. Vol 1 uses
 case-insensitive pathname order and includes a pathname index.
 Merge the roots vault's `master` into the users vault to carry shared edits
 forward. The users manuscript can also refer to shared notes and media.
+Keep unpublished fragments in the Users vault under `var/yamr/`. The regular
+Users build leaves these files in the vault for later editing. Mark any new
+redactor prose with `<span class="sudocode-redactor">…</span>` to render it
+in blue in the PDF, EPUB, and vault preview.
 Wiki links jump to files and headings within the volume. Narrative jumps display the full
 destination as `Goto: /path/name`, with `#Heading` for jumps within a file.
 `assemble.py` adds that line for narrative handoffs conveyed by prose links or

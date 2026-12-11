@@ -39,7 +39,13 @@ endif
 KDP_INTERIOR := $(KDP_DIR)/sudocode-interior-vectorized.pdf
 KDP_SOURCE := $(output)/sudocode-kdp.pdf
 COVER_OUTPUT ?= $(if $(filter 0,$(VOLUME)),build,$(output))/sudocode-cover-vectorized.pdf
-COVER_INPUT := $(or $(COVER_INTERIOR),$(firstword $(wildcard $(KDP_INTERIOR) $(KDP_SOURCE))),$(KDP_SOURCE))
+# A cached interior can belong to an earlier trim size.
+COVER_INPUT = $(or $(COVER_INTERIOR),$(shell \
+	for interior in "$(KDP_INTERIOR)" "$(KDP_SOURCE)"; do \
+		if test -s "$$interior" && $(PYTHON) kdp_cover.py "$$interior" 2>/dev/null; then \
+			printf '%s\n' "$$interior"; break; \
+		fi; \
+	done))
 COVER_OPTIONS = --paper "$(KDP_PAPER)" --volume "$(VOLUME)" --prefix "$(prefix)" --readme "$(vault)/README.md"
 MARKDOWN := markdown+hard_line_breaks-implicit_figures-yaml_metadata_block-raw_tex-simple_tables-multiline_tables-grid_tables-blank_before_header
 TRANSCRIPTS := $(if $(filter 1,$(IMAGE_TRANSCRIPTS)),--image-transcripts)
@@ -127,8 +133,9 @@ endef
 ebook: manuscript $(BOOK_RELEASE)
 	$(call release-ebook,$(output),../runtime/$(book).epub)
 
-cover: pull $(if $(or $(COVER_INTERIOR),$(wildcard $(COVER_INPUT))),,kdp-interior)
-	flock -s ../mnt/.vaults.lock $(PYTHON) kdp_cover.py "$(COVER_INPUT)" "$(COVER_OUTPUT)" $(COVER_OPTIONS)
+.SECONDEXPANSION:
+cover: pull $$(if $$(COVER_INPUT),,kdp-interior)
+	flock -s ../mnt/.vaults.lock $(PYTHON) kdp_cover.py "$(or $(COVER_INPUT),$(KDP_SOURCE))" "$(COVER_OUTPUT)" $(COVER_OPTIONS)
 
 publish-kdp: pull $(if $(COVER_INTERIOR),,kdp-interior $(BOOK_RELEASE))
 	@set -eu; \

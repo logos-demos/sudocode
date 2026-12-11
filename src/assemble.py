@@ -25,6 +25,7 @@ SHORT_END = "root/bin/sleep.md"
 ROOT_REBOOT = "bin/reboot.md"
 ROOT_END = "boot/this/book/0x3-userspace/א.sh.md"
 ROOT_REFERENCES = ("bin/bashbug.md", "bin/atbash.md")
+ARCHIVE_PREFIX = "var/yamr/"
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".tif", ".tiff", ".avif", ".pdf"}
 HEADING = re.compile(r" {0,3}(#{1,6}) +(.*?)(?: +#+)?")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
@@ -33,6 +34,7 @@ GOTO = re.compile(r"\bgoto\s*:?\s*$", re.IGNORECASE)
 FOOTNOTE = re.compile(r"\[\^([^]\n]+)\]")
 SPAN = re.compile(r"</?span(?: [^>]*?)?>", re.IGNORECASE)
 CAPTION = re.compile(r'<span style="display: block; text-align: center; font-style: italic;">(.*?)</span>')
+REDACTOR = re.compile(r'<span class="sudocode-redactor">([^<>]+)</span>')
 HTML_IMAGE = re.compile(r'(?i)<img\s+src="([^"]+)"([^>]*)>')
 OBSIDIAN_COMMENT = re.compile(r"%%.*?%%")
 TRANSCRIPT_MARKER = "%% book-image-transcript"
@@ -211,7 +213,7 @@ class Vault:
         elif base_vault is not None:
             self.edition = {
                 path: note for path, note in self.notes.items()
-                if not os.path.lexists(base_vault / path)
+                if not path.startswith(ARCHIVE_PREFIX) and not os.path.lexists(base_vault / path)
             }
         else:
             self.edition = self.notes
@@ -414,6 +416,7 @@ class Vault:
 
             line = CAPTION.sub(r"[_\1_]{.image-caption}", line)
             line = HTML_IMAGE.sub(html_image, line)
+            line = REDACTOR.sub(r"[\1]{.sudocode-redactor}", line)
             line = SPAN.sub("", line).replace("\xa0", " ")
             line = re.sub(r"^(\s*>\s*)\[![^\]]+\][+-]?\s*", r"\1", line)
             pieces = []

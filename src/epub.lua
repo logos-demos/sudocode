@@ -1,4 +1,11 @@
 -- Adapt the vault's HTML to the XHTML required by EPUB readers.
+function Span(span)
+  if span.classes:includes("sudocode-redactor") then
+    span.attributes.style = "color: #1c51a6"
+    return span
+  end
+end
+
 function RawInline(raw)
   if raw.format == "html" and raw.text == "<br>" then
     return pandoc.LineBreak()
