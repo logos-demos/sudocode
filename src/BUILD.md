@@ -39,10 +39,12 @@ The build uses Git, flock, Python 3, Pandoc, LuaLaTeX with latexmk, ImageMagick,
 and qpdf.
 The cover uses the TikZ and adjustbox LaTeX packages.
 Edit the manuscripts in the vault repositories. Vol 0 opens with the full root
-README and follows the reading order. Vol 1 prints the Markdown notes under
-`usr/` in case-insensitive pathname order and includes a pathname index.
+README and follows the reading order. Vol 1 prints Markdown notes whose paths
+are present in The Book of Users and absent from The Book of Roots. These
+additions can live under `/usr`, `/etc`, or any other directory. Vol 1 uses
+case-insensitive pathname order and includes a pathname index.
 Merge the roots vault's `master` into the users vault to carry shared edits
-forward.
+forward. The users manuscript can also refer to shared notes and media.
 Wiki links jump to files and headings within the volume. Narrative jumps display the full
 destination as `Goto: /path/name`, with `#Heading` for jumps within a file.
 `assemble.py` adds that line for narrative handoffs conveyed by prose links or

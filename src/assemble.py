@@ -163,7 +163,7 @@ class Note:
 
 
 class Vault:
-    def __init__(self, root, transcripts=False, build=BUILD, short=False, prefix=None):
+    def __init__(self, root, transcripts=False, build=BUILD, short=False, prefix=None, base_vault=None):
         self.root = root
         self.transcripts = transcripts
         self.build = build
@@ -201,6 +201,11 @@ class Vault:
             self.edition = self.short_order()
         elif prefix:
             self.edition = {path: note for path, note in self.notes.items() if path.startswith(prefix)}
+        elif base_vault is not None:
+            self.edition = {
+                path: note for path, note in self.notes.items()
+                if not os.path.lexists(base_vault / path)
+            }
         else:
             self.edition = self.notes
 
@@ -416,35 +421,39 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--image-transcripts", action="store_true",
                         help="show draft transcriptions alongside their original images")
-    parser.add_argument("--short", action="store_true", help="follow the reading path through /root/bin/sleep")
     parser.add_argument("--vault", type=Path, default=DEFAULT_VAULT, help="path to the Obsidian vault")
-    parser.add_argument("--prefix", help="print only notes under this vault-relative prefix")
     parser.add_argument("--build-dir", type=Path, default=BUILD, help="directory for the manuscript and figures")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--short", action="store_true", help="follow the reading path through /root/bin/sleep")
+    selection.add_argument("--prefix", help="print only notes under this vault-relative prefix")
+    selection.add_argument("--base-vault", type=Path, help="print only notes whose paths are absent in this base vault")
     args = parser.parse_args()
     root = args.vault.resolve()
     if not (root / "README.md").is_file():
         parser.error(f"expected a vault README at {root / 'README.md'}")
-    if args.short and args.prefix:
-        parser.error("choose either --short or --prefix")
+    if args.base_vault is not None and not args.base_vault.is_dir():
+        parser.error(f"base vault is not a directory: {args.base_vault}")
     prefix = args.prefix.strip("/") + "/" if args.prefix else None
-    vault = Vault(root, args.image_transcripts, args.build_dir, args.short, prefix)
+    vault = Vault(root, args.image_transcripts, args.build_dir, args.short, prefix, args.base_vault)
     if not vault.edition:
-        parser.error(f"no notes found under {args.prefix} in {root}")
+        parser.error(f"no notes in {root} matched the edition selection")
     (vault.build / "images").mkdir(parents=True, exist_ok=True)
     output = []
     directory = None
+    chapter_prefix = prefix or ("usr/" if args.base_vault is not None else None)
     for path, note in vault.edition.items():
-        parent, _, _ = path.partition("/")
         if path == "README.md":
             output.append(f"# {path_code(path)} {{#{note.anchor} .filepath}}")
         else:
-            chapter = parent
-            if prefix:
-                subdirectory, separator, _ = path[len(prefix):].partition("/")
-                chapter = prefix + subdirectory if separator else prefix.rstrip("/")
+            parent, separator, _ = path.partition("/")
+            chapter = parent if separator else ""
+            if chapter_prefix and path.startswith(chapter_prefix):
+                subdirectory, separator, _ = path[len(chapter_prefix):].partition("/")
+                chapter = chapter_prefix + subdirectory if separator else chapter_prefix.rstrip("/")
             if chapter != directory:
                 directory = chapter
-                output.append(f"# `/{directory}/` {{.filepath}}")
+                chapter_path = f"/{chapter}/" if chapter else "/"
+                output.append(f"# `{chapter_path}` {{.filepath}}")
             output.append(f"## {path_code(path)} {{#{note.anchor} .filepath}}")
         if note.symlink is not None:
             target = posixpath.normpath(posixpath.join(posixpath.dirname(path), note.symlink))
@@ -468,7 +477,7 @@ def main():
     if not args.short:
         index = [f"[`{print_path(path)}`](#{note.anchor})" for path, note in vault.edition.items()]
         output.extend(["# Pathname index {#pathname-index}", "::: {.pathname-index}\n" + "\n".join(index) + "\n:::"])
-        if prefix:
+        if (prefix or args.base_vault is not None) and "README.md" not in vault.edition:
             output.insert(0, "::: {.directory-contents}\n:::")
     if vault.missing_gotos:
         missing = "\n".join(f"{source}: {target}" for source, target in sorted(vault.missing_gotos))

@@ -27,7 +27,7 @@ KDP_DIR := ../pub/kdp
 else ifeq ($(VOLUME),1)
 vault := $(USER_VAULT)
 prefix := /usr
-edition := --prefix "$(prefix)"
+edition := --base-vault "$(ROOT_VAULT)"
 subtitle := The Book of Users
 book := sudocode-usr
 output := build/users
@@ -165,7 +165,7 @@ clean:
 
 help:
 	@printf '%s\n' 'make [clone | pull | build | open | short | publish | publish-kdp | cover | ebook | clean | install | develop | uninstall]'
-	@printf '%s\n' 'VOLUME=0 builds / (default). VOLUME=1 builds /usr.' \
+	@printf '%s\n' 'VOLUME=0 builds / (default). VOLUME=1 builds The Book of Users additions.' \
 		'make publish-kdp  (prepare the selected paperback PDFs in pub/kdp/)' \
 		'make cover COVER_INTERIOR=path/to/interior.pdf  (render a wrap for a finished interior)'
 	@printf '%s\n' 'make IMAGE_TRANSCRIPTS=1  (show draft OCR/ASCII alongside images)'

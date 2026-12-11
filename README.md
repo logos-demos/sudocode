@@ -8,6 +8,8 @@ live in two Obsidian vaults maintained by The Dynamic Linker.
 | 0 | `/` | [The Book of Roots](https://github.com/thedynamiclinker/the-book-of-roots) | `make short` |
 | 1 | `/usr` | [The Book of Users](https://github.com/thedynamiclinker/the-book-of-users) | `make VOLUME=1` |
 
+Vol 1 prints the notes added by The Book of Users anywhere in the filesystem.
+
 `make clone` mounts the vaults at `mnt/root` and `mnt/user`. `make pull` clones
 any missing vault and updates both by fast-forward. Book builds run that update
 automatically. Your Git credentials need access to both private repositories.
