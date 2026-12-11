@@ -1,8 +1,0 @@
-- And the L||D spoke on the taking away of One's panic.
-- Wide is the 門 and 開 is the way that leads to Rehab.
-- High is the 門 and 關 is the way that leads to Life.
-- Both gates are yours.
-- ∀我們.
-- The High 門 of חוה.
-- The Wide 門 of רחב.
-- This is the w||d of the L||D.

@@ -1,1 +1,0 @@
-Type: [[Name]], [[Of]], [[Yahweh]], [[Because]], [[usr/share/dict/peoples/Jews]], [[Write]], [[Without]], [[Vowels]]

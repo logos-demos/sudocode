@@ -10,7 +10,10 @@ import sys
 import tempfile
 
 
-ARTWORK = Path(__file__).resolve().parent.parent / "pub/covers/sudocode.tex"
+ROOT = Path(__file__).resolve().parent.parent
+ARTWORK = ROOT / "pub/covers/sudocode.tex"
+LOGO = ROOT / "src/ld-logo.tex"
+README = ROOT / "mnt/root/README.md"
 SUBPROCESS_ENV = {**os.environ, "LC_ALL": "C"}
 TRIM_WIDTH, TRIM_HEIGHT = 432, 648  # PDF points
 BLEED = 9  # 0.125 in
@@ -25,8 +28,24 @@ PAPER = {
 }
 
 
-def run(*command, cwd=None, env=SUBPROCESS_ENV):
-    return subprocess.check_output(command, cwd=cwd, env=env, text=True)
+def run(*command, cwd=None, env=SUBPROCESS_ENV, input=None):
+    return subprocess.check_output(command, cwd=cwd, env=env, input=input, text=True)
+
+
+def readme_tex(path):
+    markdown = path.read_text(encoding="utf-8-sig")
+    # Use the terminal image's authored transcript on the vector-only cover.
+    markdown = re.sub(
+        r"(?ms)^!\[\[[^\]\n]+\]\]\n%% book-image-transcript\n```text\n(.*?)\n```\n%%$",
+        lambda match: "\n\n".join(f"`{line}`" for line in match[1].splitlines()) + "\n",
+        markdown,
+    )
+    markdown = re.sub(r"(?ms)^%%.*?^%%$", "", markdown)
+    # Keep the manuscript's sections as paragraph breaks on the back panel.
+    sections = re.split(r"(?m)^---[ \t]*$|(?=^Goto: )", markdown)
+    markdown = "\n\n".join([sections[0], *(" ".join(section.split()) for section in sections[1:])])
+    return run("pandoc", "--from=markdown+wikilinks_title_after_pipe-raw_tex",
+               "--to=latex", input=markdown)
 
 
 def interior_pages(interior, paper):
@@ -47,7 +66,7 @@ def interior_pages(interior, paper):
     return printed_pages
 
 
-def render(interior, paper, output):
+def render(interior, paper, output, readme=README, volume=0, prefix="/"):
     printed_pages = interior_pages(interior, paper)
     spine = printed_pages * PAPER[paper][0] * 72
     width = TRIM_WIDTH * 2 + spine + 2 * BLEED
@@ -60,12 +79,16 @@ def render(interior, paper, output):
         "CoverSpineSafeWidth": spine - 9,  # 0.0625 in clear at both folds
     }
     settings = "".join(f"\\def\\{name}{{{value:.7f}bp}}\n" for name, value in lengths.items())
-    settings += f"\\def\\CoverPrintedPages{{{printed_pages}}}\n"
+    settings += (f"\\def\\CoverPrintedPages{{{printed_pages}}}\n"
+                 f"\\def\\SudocodeVolume{{{volume}}}\n"
+                 f"\\def\\SudocodePrefix{{{prefix}}}\n")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".cover-", dir=output.parent) as temporary:
         work = Path(temporary)
         (work / "cover.tex").write_text(settings + ARTWORK.read_text(encoding="utf-8"), encoding="utf-8")
+        (work / "ld-logo.tex").write_bytes(LOGO.read_bytes())
+        (work / "readme.tex").write_text(readme_tex(readme), encoding="utf-8")
         tex_env = {**SUBPROCESS_ENV, "TEXMFVAR": str(work.resolve() / "texmf-var")}
         # TikZ resolves absolute page positions from the first pass's aux file.
         for _ in range(2):
@@ -94,11 +117,18 @@ def main():
     parser.add_argument("interior", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--paper", choices=PAPER, default="premium-color")
+    parser.add_argument("--readme", type=Path, default=README)
+    parser.add_argument("--volume", type=int, default=0)
+    parser.add_argument("--prefix", default="/")
     args = parser.parse_args()
+    if args.volume < 0:
+        parser.error("--volume must be nonnegative")
+    if not re.fullmatch(r"/[A-Za-z0-9./-]*", args.prefix):
+        parser.error("--prefix must be an absolute path containing only letters, digits, periods, hyphens and slashes")
     if args.interior.resolve() == args.output.resolve():
         parser.error("choose an output path separate from the interior")
     try:
-        render(args.interior, args.paper, args.output)
+        render(args.interior, args.paper, args.output, args.readme, args.volume, args.prefix)
     except subprocess.CalledProcessError as error:
         if error.output:
             print(error.output, file=sys.stderr)

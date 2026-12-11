@@ -9,6 +9,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{tikz}
 \usepackage{fvextra}
 \usepackage{calc}
 \usepackage{longtable,booktabs,array}
@@ -18,6 +19,7 @@
 \usepackage{xurl}
 \usepackage{hyperref}
 \usepackage{bookmark}
+\input{ld-logo.tex}
 
 % Pandoc gives unnumbered longtables their own caption type.
 \newcounter{none}
@@ -55,11 +57,11 @@
 \definecolor{SudocodeLine}{HTML}{CFD5DF}
 \definecolor{SudocodeScreen}{HTML}{101319}
 \definecolor{SudocodeScreenText}{HTML}{F3F4F7}
-\definecolor{SudocodeScreenRule}{HTML}{414755}
-\definecolor{SudocodeScreenRed}{HTML}{FF7581}
-\definecolor{SudocodeScreenBlue}{HTML}{88B4FF}
+\definecolor{SudocodeScreenRed}{HTML}{EF5E5D}
 
 \providecommand{\SudocodeBuildDir}{build}
+\providecommand{\SudocodeVolume}{0}
+\providecommand{\SudocodePrefix}{/}
 \graphicspath{{\SudocodeBuildDir/}}
 \setlength{\parskip}{.39em plus .14em minus .08em}
 \setlength{\parindent}{0pt}
@@ -72,7 +74,7 @@
 
 \hypersetup{
   colorlinks=true,allcolors=SudocodeBlue,
-  pdftitle={Sudocode},pdfsubject={The Book of Roots},bookmarksdepth=1
+  pdftitle={Sudocode},pdfsubject={Vol \SudocodeVolume\space \SudocodePrefix},bookmarksdepth=1
 }
 \urlstyle{same}
 \renewcommand{\contentsname}{Directories}
@@ -198,35 +200,27 @@
 \frontmatter
 \begin{titlepage}
   \color{SudocodeScreenText}
-  \ttfamily\raggedright
+  \ttfamily\centering
   \ifdefined\SudocodePrint
     % Keep the terminal artwork inside the no-bleed print margins.
     \AddToHookNext{shipout/background}{%
       \put(\dimexpr1in+\oddsidemargin\relax,\dimexpr.6in-\paperheight\relax){%
         \color{SudocodeScreen}%
         \rule{\textwidth}{\dimexpr\paperheight-1.2in\relax}}}%
-    \setlength{\leftskip}{.30in}%
-    \addtolength{\linewidth}{-.60in}%
   \else
     \pagecolor{SudocodeScreen}%
   \fi
-  \vspace*{.4in}
-  {\small /boot/this/book\par}
-  \vspace{.08in}
-  {\color{SudocodeScreenRule}\rule{\linewidth}{.6pt}\par}
+  \vspace*{.55in}
+  {\LD[.42in]\par}
+  \vspace{.50in}
+  {\fontsize{44}{48}\selectfont\bfseries Sudocode\par}
+  \vspace{.20in}
+  {\large\textasciitilde\ \#\par}
   \vfill
-  {\fontsize{62}{67}\selectfont
-    \textcolor{SudocodeScreenRed}{0}\kern.12em\textcolor{SudocodeScreenBlue}{1}\par}
-  \vspace{.2in}
-  {\fontsize{40}{44}\selectfont\bfseries SUDOCODE\par}
-  \vspace{.10in}
-  {\large The Book of Roots\par}
-  \vfill
-  {\color{SudocodeScreenRule}\rule{\linewidth}{.6pt}\par}
-  \vspace{.05in}
-  {\small root@world \textasciitilde\ \#\hspace{.35em}%
-    \textcolor{SudocodeScreenBlue}{\rule[-.2ex]{.55em}{1.35ex}}\par}
-  \vspace*{.38in}
+  {\large Vol \SudocodeVolume\par}
+  \vspace{.15in}
+  {\fontsize{66}{70}\selectfont\color{SudocodeScreenRed}\SudocodePrefix\par}
+  \vspace*{.65in}
 \end{titlepage}
 \nopagecolor
 

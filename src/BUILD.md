@@ -1,37 +1,49 @@
 # PDF build
 
-Run `make pdf` from the vault root to build `src/sudocode.pdf`. Run `make`
-or `make open-pdf` to build and open it in the default PDF viewer. Run
-`make clean` to clear `src/build`.
+Run `make` or `make pdf` from the publication repository to build and open
+`src/sudocode.pdf` for Vol 0 (`/`). Run `make VOLUME=1` for Vol 1 (`/usr`),
+which builds and opens `src/sudocode-usr.pdf`. Use `make build-pdf` to build
+without a viewer. Run `make clean` to clear `src/build`.
 
-Run `make short` to build and open `src/sudocode-short.pdf`. It follows
+Run `make short` to build and open Vol 0 as `src/sudocode-short.pdf`. It follows
 the manuscript's handoffs from the README through lost+found and
 `/etc/group`, then ends after the complete `/root/bin/sleep` scene.
 
-Run `make publish` from the vault root to build the vectorized PDF and
-checked EPUB in `runtime/` and the short-edition KDP paperback pair in
-`pub/kdp/`. Set `PUBLISH_EBOOK=0` to skip the EPUB. Run
+Run `make clone` to clone both vaults at `mnt/root` and `mnt/user`, or
+`make pull` to clone and fast-forward both mounts. All book builds run
+`make pull` before reading the vaults. Set `ROOT_VAULT_URL` and
+`USER_VAULT_URL` to select alternate remotes on the initial clone.
+
+Run `make publish` to build the vectorized PDF and checked EPUB in `runtime/`.
+The Vol 0 release also builds the KDP paperback pair in `pub/kdp/`.
+Set `PUBLISH_EBOOK=0` to skip the EPUB. Run
 `make ebook` for the checked EPUB alone. These targets locate the Logos Demos
 `book-release` tool or fetch a shallow checkout into `src/logos-demos`.
 Set `BOOK_RELEASE` to use another copy of the tool.
 The vectorized PDF uses Ghostscript and Poppler. EPUB builds use EPUBCheck.
 
-Run `make publish-kdp` for just the short-edition paperback pair. The 6 × 9
+Run `make publish-kdp` for the selected volume's paperback pair, subject to
+the selected paper stock's page limit. Vol 1 paperback files go in
+`pub/kdp/usr/` when the interior fits. The 6 × 9
 inch no-bleed interior insets the title-page artwork. The cover uses a ⅛ inch
 bleed and a spine sized from the outlined interior. The default is
 `KDP_PAPER=premium-color`. Choose `standard-color`,
 `white`, or `cream` if that matches the KDP print setup. To package an existing
 outlined interior, pass `COVER_INTERIOR=/path/to/interior.pdf`. Run `make cover`
-to render a standalone wrap in `src/build/` from the packaged or built short
-edition. Pass `COVER_INTERIOR` for a different interior and `COVER_OUTPUT`
+to render a standalone wrap from the packaged or built interior. The wrap
+goes in `src/build/` for Vol 0 and `src/build/users/` for Vol 1.
+Pass `COVER_INTERIOR` for a different interior and `COVER_OUTPUT`
 for a different destination. The cover artwork is in `pub/covers/sudocode.tex`.
 
-The build uses Python 3, Pandoc, LuaLaTeX with latexmk, ImageMagick, and qpdf.
+The build uses Git, flock, Python 3, Pandoc, LuaLaTeX with latexmk, ImageMagick,
+and qpdf.
 The cover uses the TikZ and adjustbox LaTeX packages.
-Edit the manuscript in the vault. The PDF opens with the full root README and
-then prints the Markdown files in case-insensitive pathname order. Use the
-directory contents and pathname index to look up pages in print. Wiki links
-jump to files and headings in the PDF. Narrative jumps display the full
+Edit the manuscripts in the vault repositories. Vol 0 opens with the full root
+README and follows the reading order. Vol 1 prints the Markdown notes under
+`usr/` in case-insensitive pathname order and includes a pathname index.
+Merge the roots vault's `master` into the users vault to carry shared edits
+forward.
+Wiki links jump to files and headings within the volume. Narrative jumps display the full
 destination as `Goto: /path/name`, with `#Heading` for jumps within a file.
 `assemble.py` adds that line for narrative handoffs conveyed by prose links or
 the old reading order.
@@ -45,8 +57,8 @@ comment closed with `%%` on its own line. Use a Markdown quote or a fenced
 alongside the original images. Run plain `make` to return to image-only
 output, or use `OPEN=true` with either command to build without a viewer.
 
-For Obsidian Publish, open **Publish changes** and select the vault's root
+For Obsidian Publish, open the corresponding authoring vault and select its
+site from **Publish changes**. Start the selection with the vault's root
 `README.md`. Use **Add linked** to select the notes one link away from the
 current selection. Repeat for deeper links and review the selection before
-publishing. Choose `publish.css` if the site needs the vault stylesheet.
-The Publish filter excludes `src`, including the PDF and build sources.
+publishing. Include `publish.css` to use the vault's Publish stylesheet.

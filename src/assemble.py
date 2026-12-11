@@ -19,7 +19,7 @@ import unicodedata
 from urllib.parse import unquote
 
 
-VAULT = Path(__file__).resolve().parent.parent
+DEFAULT_VAULT = Path(__file__).resolve().parent.parent / "mnt" / "root"
 BUILD = Path(__file__).resolve().parent / "build"
 SHORT_END = "root/bin/sleep.md"
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".tif", ".tiff", ".avif", ".pdf"}
@@ -87,9 +87,9 @@ def path_code(path, section=""):
 
 
 @cache
-def note_lines(path, transcripts=False):
-    text = (VAULT / path).read_text(encoding="utf-8-sig")
-    if path == "boot/this/book/0x0-firmware/0x01-gen.sys.md":
+def note_lines(vault, path, transcripts=False):
+    text = (vault / path).read_text(encoding="utf-8-sig")
+    if path.removeprefix("usr/") == "boot/this/book/0x0-firmware/0x01-gen.sys.md":
         # Display the firmware register dump as a terminal block.
         text = re.sub(
             r"(?ms)^- Title: sudo code\n.*?^- Genre: pseudo code$",
@@ -163,16 +163,16 @@ class Note:
 
 
 class Vault:
-    def __init__(self, transcripts=False, build=BUILD, short=False):
+    def __init__(self, root, transcripts=False, build=BUILD, short=False, prefix=None):
+        self.root = root
         self.transcripts = transcripts
         self.build = build
         self.files = {}
         self.names = defaultdict(list)
-        for parent, directories, names in os.walk(VAULT):
-            directories[:] = [name for name in sorted(directories) if not name.startswith(".")
-                              and not (Path(parent) == VAULT and name in {"src", "compilation", "runtime"})]
+        for parent, directories, names in os.walk(self.root):
+            directories[:] = [name for name in sorted(directories) if not name.startswith(".")]
             for name in sorted(names):
-                path = (Path(parent) / name).relative_to(VAULT)
+                path = (Path(parent) / name).relative_to(self.root)
                 if path.suffix.lower() not in IMAGE_TYPES | {".md"}:
                     continue
                 value = path.as_posix()
@@ -187,9 +187,9 @@ class Vault:
             key=lambda path: (path != "README.md", key(print_path(path)), path),
         )
         for path in paths:
-            source = VAULT / path
+            source = self.root / path
             symlink = os.readlink(source) if source.is_symlink() else None
-            lines = () if symlink is not None else note_lines(path, transcripts)
+            lines = () if symlink is not None else note_lines(self.root, path, transcripts)
             anchor = "note-" + sha256(path.encode()).hexdigest()[:16]
             headings = {}
             for index, (line, code) in enumerate(lines, 1):
@@ -197,7 +197,12 @@ class Vault:
                     headings.setdefault(heading_key(match[2]), f"{anchor}-heading-{index}")
             self.notes[path] = Note(anchor, lines, headings, symlink)
 
-        self.edition = self.short_order() if short else self.notes
+        if short:
+            self.edition = self.short_order()
+        elif prefix:
+            self.edition = {path: note for path, note in self.notes.items() if path.startswith(prefix)}
+        else:
+            self.edition = self.notes
 
         self.figures = {}
         self.missing_embeds = set()
@@ -249,8 +254,17 @@ class Vault:
                     if (resolved := self.resolve(target, path)) in self.notes:
                         yield resolved
                 offset = item.end()
-        if reference := CONTINUATIONS.get(path):
-            yield reference.partition("#")[0]
+        if (target := self.continuation(path)[0]) in self.notes:
+            yield target
+
+    def continuation(self, path):
+        reference = CONTINUATIONS.get(path.removeprefix("usr/"))
+        if reference is None:
+            return None, ""
+        target, _, section = reference.partition("#")
+        if target not in self.notes:
+            target = "usr/" + target
+        return target, section
 
     def short_order(self):
         order = {}
@@ -274,7 +288,7 @@ class Vault:
         if path in self.figures:
             return self.figures[path]
 
-        source = VAULT / path
+        source = self.root / path
         with source.open("rb") as image:
             header = image.read(10)
         extension = (".png" if header.startswith(b"\x89PNG\r\n\x1a\n") else
@@ -334,7 +348,7 @@ class Vault:
                 if image := self.image(path, alias + "px" if alias.isdecimal() else ""):
                     return image
             elif path and path not in ancestors:
-                lines = note_lines(path, self.transcripts)
+                lines = note_lines(self.root, path, self.transcripts)
                 return "\n\n" + self.render(lines, path, anchor, (*ancestors, path)) + "\n\n"
             self.missing_embeds.add((source, reference))
             return f"*Figure unavailable: {label}*"
@@ -403,9 +417,19 @@ def main():
     parser.add_argument("--image-transcripts", action="store_true",
                         help="show draft transcriptions alongside their original images")
     parser.add_argument("--short", action="store_true", help="follow the reading path through /root/bin/sleep")
+    parser.add_argument("--vault", type=Path, default=DEFAULT_VAULT, help="path to the Obsidian vault")
+    parser.add_argument("--prefix", help="print only notes under this vault-relative prefix")
     parser.add_argument("--build-dir", type=Path, default=BUILD, help="directory for the manuscript and figures")
     args = parser.parse_args()
-    vault = Vault(args.image_transcripts, args.build_dir, args.short)
+    root = args.vault.resolve()
+    if not (root / "README.md").is_file():
+        parser.error(f"expected a vault README at {root / 'README.md'}")
+    if args.short and args.prefix:
+        parser.error("choose either --short or --prefix")
+    prefix = args.prefix.strip("/") + "/" if args.prefix else None
+    vault = Vault(root, args.image_transcripts, args.build_dir, args.short, prefix)
+    if not vault.edition:
+        parser.error(f"no notes found under {args.prefix} in {root}")
     (vault.build / "images").mkdir(parents=True, exist_ok=True)
     output = []
     directory = None
@@ -414,8 +438,12 @@ def main():
         if path == "README.md":
             output.append(f"# {path_code(path)} {{#{note.anchor} .filepath}}")
         else:
-            if parent != directory:
-                directory = parent
+            chapter = parent
+            if prefix:
+                subdirectory, separator, _ = path[len(prefix):].partition("/")
+                chapter = prefix + subdirectory if separator else prefix.rstrip("/")
+            if chapter != directory:
+                directory = chapter
                 output.append(f"# `/{directory}/` {{.filepath}}")
             output.append(f"## {path_code(path)} {{#{note.anchor} .filepath}}")
         if note.symlink is not None:
@@ -427,19 +455,21 @@ def main():
         else:
             body = vault.render(note.lines, path, note.anchor, (path,))
             output.append(body if body.strip() else "*Empty file*")
-        if reference := CONTINUATIONS.get(path):
-            target, _, section = reference.partition("#")
+        target, section = vault.continuation(path)
+        if target:
             if (path, target) not in vault.explicit_gotos:
                 if jump := vault.goto(target, section):
                     output.append(f"Goto: {jump}")
                 else:
-                    vault.missing_gotos.add((path, reference))
+                    vault.missing_gotos.add((path, target + ("#" + section if section else "")))
         if path == "README.md":
             output.append("::: {.directory-contents}\n:::")
 
     if not args.short:
         index = [f"[`{print_path(path)}`](#{note.anchor})" for path, note in vault.edition.items()]
         output.extend(["# Pathname index {#pathname-index}", "::: {.pathname-index}\n" + "\n".join(index) + "\n:::"])
+        if prefix:
+            output.insert(0, "::: {.directory-contents}\n:::")
     if vault.missing_gotos:
         missing = "\n".join(f"{source}: {target}" for source, target in sorted(vault.missing_gotos))
         raise SystemExit(f"Could not resolve goto destinations:\n{missing}")

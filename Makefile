@@ -1,5 +1,7 @@
-targets := build open short ebook clean help install develop uninstall
-print-targets := cover publish publish-kdp
+.DEFAULT_GOAL := build
+
+targets := clone pull build build-pdf open short short-pdf ebook clean help install develop uninstall manuscript short-manuscript story-tex short-story-tex
+print-targets := cover publish publish-kdp kdp-interior
 cover-path = $(if $($(1)),$(1)="$(if $(filter /%,$($(1))),,$(CURDIR)/)$($(1))")
 
 .PHONY: $(targets) $(print-targets) pdf open-pdf
