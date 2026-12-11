@@ -16,6 +16,13 @@ function Header(header)
             pandoc.Str(path),
             pandoc.RawInline("latex", "}")
         }
+        if header.classes:includes("file-page-break") then
+            return {pandoc.RawBlock("latex", "\\clearpage"), header}
+        end
+        return header
+    end
+    if header.classes:includes("group-heading") then
+        header.content:insert(1, pandoc.RawInline("latex", "\\texorpdfstring{\\Large\\color{SudocodeRed}}{}"))
         return header
     end
     if header.identifier == "file-index" then
@@ -31,9 +38,29 @@ function Link(link)
     end
 end
 
+function Span(span)
+    if span.classes:includes("group-symbol") then
+        local font = span.classes:includes("group-koppa") and "\\SudocodeKoppaFont" or ""
+        local grouped = pandoc.Inlines{pandoc.RawInline("latex", "{\\LARGE" .. font .. " ")}
+        grouped:extend(span.content)
+        grouped:insert(pandoc.RawInline("latex", "}"))
+        return grouped
+    end
+end
+
 function Div(div)
     if div.classes:includes("directory-contents") then
         return pandoc.RawBlock("latex", "\\tableofcontents")
+    end
+    if div.classes:includes("sudocode-closing-dialogue") then
+        div.content:insert(1, pandoc.RawBlock("latex", "\\begin{SudocodeClosingDialogue}"))
+        div.content:insert(pandoc.RawBlock("latex", "\\end{SudocodeClosingDialogue}"))
+        return div.content
+    end
+    if div.classes:includes("sudocode-closing-goto") then
+        div.content:insert(1, pandoc.RawBlock("latex", "\\begin{SudocodeClosingGoto}"))
+        div.content:insert(pandoc.RawBlock("latex", "\\end{SudocodeClosingGoto}"))
+        return div.content
     end
     local entry
     if div.classes:includes("pathname-index") then

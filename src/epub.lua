@@ -27,6 +27,23 @@ local function screen_image(image)
   end
 end
 
+local function shell_answer(block)
+  if not block.classes:includes("sudocode-shell-answer") then
+    return
+  end
+  local before, after = block.text:match("^(.*)yes(%s*)$")
+  if not before or (before ~= "" and not before:match("%s$")) then
+    return
+  end
+
+  -- XHTML normalizes CR to LF after Pandoc indents the template, preserving code indentation.
+  local function escape_code(text)
+    return text:gsub("[&<>\n]", { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;", ["\n"] = "&#13;" })
+  end
+  return pandoc.RawBlock("html", '<pre class="sh"><code>' .. escape_code(before)
+    .. '<span class="sudocode-voice-two">yes</span>' .. escape_code(after) .. '</code></pre>')
+end
+
 local line_classes = {
   ["0:"] = "voice-zero",
   ["1:"] = "voice-one",
@@ -131,7 +148,7 @@ local function directory_contents(doc)
 end
 
 return {
-  {RawInline = raw_inline, RawBlock = raw_block, Image = screen_image},
+  {RawInline = raw_inline, RawBlock = raw_block, Image = screen_image, CodeBlock = shell_answer},
   {Para = layout, Plain = layout},
   {Pandoc = directory_contents},
 }

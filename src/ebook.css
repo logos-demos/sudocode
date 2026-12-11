@@ -28,16 +28,25 @@ h2 { font-size: 1.4em; }
 h1.filepath, h2.filepath { margin: 1em 0 .75em; border-bottom: 1px solid #838891; padding-bottom: .35em; }
 h1.filepath code, h2.filepath code { font-size: inherit; }
 h3, h4, h5, h6 { margin: 1.4em 0 .5em; }
+h4.group-heading { font-size: 1.25em; color: #a3273d; }
+h4.group-heading .group-symbol { font-size: 1.2em; }
+h4.group-heading .group-koppa { font-family: "Liberation Mono", "Noto Sans", "DejaVu Sans", sans-serif; }
 p { margin: 0 0 .8em; }
 
-a, .sudocode-redactor, .voice-two { color: #1c51a6; }
+a, .sudocode-redactor, .voice-two, .sudocode-voice-two, .sudocode-closing-goto { color: #1c51a6; }
 a { text-decoration: underline; }
 .footnote-ref { font-size: .75em; line-height: 0; vertical-align: super; }
-.voice-zero { color: CanvasText; }
-.voice-one { color: #a3273d; }
+.voice-zero, .sudocode-voice-zero { color: CanvasText; }
+.voice-one, .sudocode-voice-one { color: #a3273d; }
 .voice-zero, .voice-one, .voice-two, .goto-label { font-family: monospace; }
-.voice-zero, .voice-one { font-size: 1.2em; }
+.voice-zero, .voice-one, .voice-two { font-size: 1.2em; }
 .goto-label { font-weight: bold; }
+.sudocode-closing-dialogue p { margin: 0; }
+.sudocode-closing-dialogue .voice-zero,
+.sudocode-closing-dialogue .voice-one,
+.sudocode-closing-dialogue .voice-two { line-height: 1; }
+.sudocode-closing-goto { text-align: center; }
+.sudocode-closing-goto code { font-size: 1em; }
 
 code, pre, a.filepath { font-family: "IBM Plex Mono", monospace; }
 code, h1.filepath, h2.filepath, a { word-wrap: break-word; overflow-wrap: anywhere; }
@@ -58,6 +67,7 @@ blockquote { margin: .75em 0; border-inline-start: .15em solid #838891; padding-
 .sudocode-divider span { display: inline-block; width: 1.25em; margin: 0 .11em; border-top: .1em solid; }
 .sudocode-divider .bit-0 { color: #000; }
 .sudocode-divider .bit-1 { color: #a3273d; }
+.sudocode-divider .bit-2 { color: #1c51a6; }
 figure { margin: 1em auto; text-align: center; break-inside: avoid; page-break-inside: avoid; }
 figure figure { margin: 0; }
 figure img { display: block; margin: 0 auto; }
@@ -77,6 +87,7 @@ math[display="block"], .table-wrap { display: block; max-width: 100%; overflow-x
 @media (prefers-color-scheme: dark) {
   .sudocode-divider .bit-0 { color: #f4f4f4; }
   .sudocode-divider .bit-1 { color: #ff858b; }
-  a, .sudocode-redactor, .voice-two { color: #90bfff; }
-  .title-page .prefix, .voice-one { color: #ff858b; }
+  .sudocode-divider .bit-2 { color: #90bfff; }
+  a, .sudocode-redactor, .voice-two, .sudocode-voice-two, .sudocode-closing-goto { color: #90bfff; }
+  .title-page .prefix, .voice-one, .sudocode-voice-one, h4.group-heading { color: #ff858b; }
 }

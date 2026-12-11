@@ -3,9 +3,10 @@
 \providecommand{\SudocodeTrimWidth}{7in}
 \providecommand{\SudocodeTrimHeight}{10in}
 \providecommand{\SudocodeGutter}{.90in}
+\providecommand{\SudocodeBottomMargin}{1.026in}
 \usepackage[
   paperwidth=\SudocodeTrimWidth,paperheight=\SudocodeTrimHeight,
-  inner=\SudocodeGutter,outer=.80in,top=.86in,bottom=.88in
+  inner=\SudocodeGutter,outer=.80in,top=.86in,bottom=\SudocodeBottomMargin
 ]{geometry}
 \usepackage{fontspec}
 \usepackage{microtype}
@@ -52,6 +53,11 @@
 \IfFontExistsTF{IBM Plex Mono}
   {\setmonofont[Scale=MatchLowercase]{IBM Plex Mono}}
   {\setmonofont[Scale=MatchLowercase]{Latin Modern Mono}}
+\IfFontExistsTF{Liberation Mono Bold}
+  {\newfontface\SudocodeKoppaFont{Liberation Mono Bold}}
+  {\IfFontExistsTF{DejaVu Sans}
+     {\newfontface\SudocodeKoppaFont{DejaVu Sans}}
+     {\let\SudocodeKoppaFont\relax}}
 
 \definecolor{SudocodeInk}{HTML}{17191E}
 \definecolor{SudocodeRed}{HTML}{A3273D}
@@ -135,8 +141,21 @@
 \newcommand{\SudocodeVoiceZero}[1]{\textcolor{black}{\texttt{\mdseries #1}}}
 \newcommand{\SudocodeVoiceOne}[1]{\textcolor{SudocodeRed}{\texttt{\mdseries #1}}}
 \newcommand{\SudocodeVoiceTwo}[1]{\textcolor{SudocodeBlue}{\texttt{\mdseries #1}}}
+\DeclareTextFontCommand{\SudocodeClosingMono}{\ttfamily\addfontfeatures{RawFeature=-tlig}}
+\newenvironment{SudocodeClosingDialogue}{%
+  \par\raggedright
+  \let\texttt\SudocodeClosingMono
+  \setlength{\parskip}{0pt}%
+  \settowidth{\parindent}{\texttt{\mdseries 0:}\space}%
+  \leftskip=\parindent
+  \parindent=-\parindent
+}{\par}
+\newenvironment{SudocodeClosingGoto}{%
+  \par\addvspace{.55em}%
+  \centering\color{SudocodeBlue}%
+}{\par}
 \newcommand{\SudocodeRuleBit}[1]{%
-  \textcolor{\ifnum#1=0 black\else SudocodeRed\fi}{\rule{1.25em}{.8pt}}%
+  \textcolor{\ifcase#1 black\or SudocodeRed\or SudocodeBlue\fi}{\rule{1.25em}{.8pt}}%
 }
 \newcommand{\SudocodeRule}[3]{%
   \par\addvspace{.25em}\noindent

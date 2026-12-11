@@ -34,7 +34,7 @@ GOTO = re.compile(r"\bgoto\s*:?\s*$", re.IGNORECASE)
 FOOTNOTE = re.compile(r"\[\^([^]\n]+)\]")
 SPAN = re.compile(r"</?span(?: [^>]*?)?>", re.IGNORECASE)
 CAPTION = re.compile(r'<span style="display: block; text-align: center; font-style: italic;">(.*?)</span>')
-REDACTOR = re.compile(r'<span class="sudocode-redactor">([^<>]+)</span>')
+COLORED_SPAN = re.compile(r'<span class="(sudocode-(?:redactor|voice-zero|voice-one|voice-two))">([^<>]+)</span>')
 HTML_IMAGE = re.compile(r'(?i)<img\s+src="([^"]+)"([^>]*)>')
 OBSIDIAN_COMMENT = re.compile(r"%%.*?%%")
 TRANSCRIPT_MARKER = "%% book-image-transcript"
@@ -422,7 +422,7 @@ class Vault:
 
             line = CAPTION.sub(r"[_\1_]{.image-caption}", line)
             line = HTML_IMAGE.sub(html_image, line)
-            line = REDACTOR.sub(r"[\1]{.sudocode-redactor}", line)
+            line = COLORED_SPAN.sub(r"[\2]{.\1}", line)
             line = SPAN.sub("", line).replace("\xa0", " ")
             line = re.sub(r"^(\s*>\s*)\[![^\]]+\][+-]?\s*", r"\1", line)
             pieces = []
@@ -441,7 +441,14 @@ class Vault:
             if match := HEADING.fullmatch(line):
                 depth = "#" * min(6, len(match[1]) + 2)
                 label = converted[len(match[1]):].strip().rstrip("#").rstrip()
-                converted = f"{depth} {label} {{#{anchor}-heading-{index}}}"
+                group_style = ""
+                if path == "etc/group.md" and len(match[1]) == 2:
+                    group_style = " .group-heading"
+                    symbol, separator, name = label.partition(":")
+                    symbol = re.sub(r"[\u0370-\u03ff\u1f00-\u1fff]", r"[\g<0>]{.group-symbol}", symbol)
+                    symbol = symbol.replace("[Ϙ]{.group-symbol}", "[Ϙ]{.group-symbol .group-koppa}")
+                    label = symbol + separator + name
+                converted = f"{depth} {label} {{#{anchor}-heading-{index}{group_style}}}"
             body.append(converted)
         return "\n".join(body)
 
@@ -495,11 +502,13 @@ def main():
             if chapter_prefix and path.startswith(chapter_prefix):
                 subdirectory, separator, _ = path[len(chapter_prefix):].partition("/")
                 chapter = chapter_prefix + subdirectory if separator else chapter_prefix.rstrip("/")
-            if chapter != directory:
+            first_in_directory = chapter != directory
+            if first_in_directory:
                 directory = chapter
                 chapter_path = f"/{chapter}/" if chapter else "/"
                 output.append(f"# `{chapter_path}` {{.filepath}}")
-            output.append(f"## {path_code(path)} {{#{note.anchor} .filepath}}")
+            page_break = "" if first_in_directory else " .file-page-break"
+            output.append(f"## {path_code(path)} {{#{note.anchor} .filepath{page_break}}}")
         if note.symlink is not None:
             target = posixpath.normpath(posixpath.join(posixpath.dirname(path), note.symlink))
             if destination := vault.destination(target, ""):

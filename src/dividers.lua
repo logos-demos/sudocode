@@ -1,7 +1,6 @@
 local number = 0
 
-local function divider()
-    local bits = {number // 4, number // 2 % 2, number % 2}
+local function divider(bits)
     number = (number + 1) % 8
 
     if FORMAT == "latex" then
@@ -15,4 +14,14 @@ local function divider()
     return pandoc.Div({pandoc.Plain(marks)}, pandoc.Attr("", {"sudocode-divider"}, {role = "separator"}))
 end
 
-return {{traverse = "topdown", HorizontalRule = divider}}
+local function counted_divider()
+    return divider({number // 4, number // 2 % 2, number % 2})
+end
+
+local function ternary_divider(raw)
+    if raw.format == "html" and raw.text:match('^<hr class="sudocode%-ternary%-divider"%s*/?>%s*$') then
+        return divider({0, 1, 2})
+    end
+end
+
+return {{traverse = "topdown", HorizontalRule = counted_divider, RawBlock = ternary_divider}}

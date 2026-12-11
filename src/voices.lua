@@ -12,6 +12,13 @@ local voice_macros = {
     ["2:"] = "SudocodeVoiceTwo",
 }
 
+local voice_colors = {
+    ["sudocode-redactor"] = "SudocodeBlue",
+    ["sudocode-voice-zero"] = "black",
+    ["sudocode-voice-one"] = "SudocodeRed",
+    ["sudocode-voice-two"] = "SudocodeBlue",
+}
+
 local function layout_paragraph(paragraph)
     local blocks = pandoc.Blocks{}
     local text = pandoc.Inlines{}
@@ -71,6 +78,15 @@ local function layout_paragraph(paragraph)
 end
 
 local function format_code(block)
+    if block.classes:includes("sudocode-shell-answer") then
+        local prefix = block.text:match("^(.*%s)yes$")
+        if prefix then
+            prefix = prefix:gsub("[\\{}]", {["\\"] = "\\textbackslash{}", ["{"] = "\\{", ["}"] = "\\}"})
+            local begin = [=[\begin{verbatim}[commandchars=\\\{\}]]=]
+            return pandoc.RawBlock("latex", begin .. "\n" .. prefix
+                .. "\\textcolor{SudocodeBlue}{yes}\n\\end{verbatim}")
+        end
+    end
     if block.classes:includes("image-transcript") then
         return {
             pandoc.RawBlock("latex", "\\begin{SudocodeTranscript}"),
@@ -86,12 +102,15 @@ local function format_math(math)
     end
 end
 
-local function format_redactor(span)
-    if span.classes:includes("sudocode-redactor") then
-        local colored = pandoc.Inlines{pandoc.RawInline("latex", "\\textcolor{SudocodeBlue}{")}
-        colored:extend(span.content)
-        colored:insert(pandoc.RawInline("latex", "}"))
-        return colored
+local function format_voice_color(span)
+    for _, class in ipairs(span.classes) do
+        local color = voice_colors[class]
+        if color then
+            local colored = pandoc.Inlines{pandoc.RawInline("latex", "\\textcolor{" .. color .. "}{")}
+            colored:extend(span.content)
+            colored:insert(pandoc.RawInline("latex", "}"))
+            return colored
+        end
     end
 end
 
@@ -122,5 +141,5 @@ end
 
 return {
     {Para = layout_paragraph, Plain = layout_paragraph, CodeBlock = format_code},
-    {Math = format_math, Table = balance_table, Span = format_redactor}
+    {Math = format_math, Table = balance_table, Span = format_voice_color}
 }
