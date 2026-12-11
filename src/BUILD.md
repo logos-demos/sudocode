@@ -63,6 +63,8 @@ For an individual image, set `"use"` to an available `"resize"`, `"ocr"`, `"comi
 or `"contrast"` entry. The paths for those entries are relative to the
 manifest. Choose `"original"` to use the vault art with the standard EPUB
 image encoding. Images without a selection use the compact screen encoding.
+The compact EPUB encodes large, opaque comic PNGs as full-resolution JPEGs
+with full chroma sampling.
 `make root-ebook` uses these choices. For a comparison with the original art
 throughout, use `make root-ebook EBOOK_IMAGES=original`.
 A `"print"` entry selects artwork for the print edition using a path relative

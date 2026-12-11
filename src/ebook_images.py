@@ -30,14 +30,18 @@ def screen_image(source, target, compact):
     if compact and (source.suffix == ".jpg" or is_opaque(source)):
         rendered = target.with_suffix(".jpg")
         options = ["-resize", "1440x1440>", "-strip", "-sampling-factor", "4:2:0", "-quality", "79"]
+    return encode_smaller(source, target, rendered, options)
+
+
+def encode_smaller(source, target, rendered, options):
     subprocess.run(
         ["magick", "-limit", "thread", "1", source, *options, rendered], check=True,
     )
-    if rendered.stat().st_size >= original_size:
-        rendered.unlink()
-        shutil.copyfile(source, target)
-        return target
-    return rendered
+    if rendered.stat().st_size < source.stat().st_size:
+        return rendered
+    rendered.unlink()
+    shutil.copyfile(source, target)
+    return target
 
 
 def is_opaque(source):
@@ -92,7 +96,15 @@ def main():
                 return asset, {"markdown": variant.read_text(encoding="utf-8")}
             if variant:
                 target = target.with_suffix(variant.suffix)
-                shutil.copyfile(variant, target)
+                if (
+                    compact and strategy == "comic" and variant.suffix == ".png"
+                    and variant.stat().st_size >= 500_000 and is_opaque(variant)
+                ):
+                    # Keep the original dimensions and full chroma for colored lettering.
+                    options = ["-strip", "-sampling-factor", "4:4:4", "-quality", "84"]
+                    target = encode_smaller(variant, target, target.with_suffix(".jpg"), options)
+                else:
+                    shutil.copyfile(variant, target)
                 return asset, {"src": target.relative_to(args.stage).as_posix(), "alt": alt}
             compact = False
         target = screen_image(source, target, compact)

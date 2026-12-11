@@ -133,8 +133,9 @@ local function layout(paragraph)
     elseif #text > 0 or not line_break(item) then
       if at_line_start and item.t == "Str" and line_classes[item.text] then
         local label = {item}
-        if item.text == "1:" then
-          label = {pandoc.Span({pandoc.Str("1")}, pandoc.Attr("", {"voice-digit"})), pandoc.Str(":")}
+        local digit = item.text:match("^([01]):$")
+        if digit then
+          label = {pandoc.Span({pandoc.Str(digit)}, pandoc.Attr("", {"voice-digit"})), pandoc.Str(":")}
         end
         item = pandoc.Span(label, pandoc.Attr("", {line_classes[item.text]}))
       end

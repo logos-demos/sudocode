@@ -49,7 +49,8 @@ h2, .voice-one, .sudocode-voice-one, h4.group-heading,
 .sudocode-python .co, .sudocode-python .fu, .sudocode-python .bu { color: #1c51a6; }
 .voice-zero, .voice-one, .voice-two, .goto-label { font-family: monospace; }
 .voice-zero, .voice-one, .voice-two { font-size: 1.2em; }
-.voice-one .voice-digit { font-size: .875em; }
+.voice-zero .voice-digit { font-size: 1.02em; }
+.voice-one .voice-digit { font-size: .9em; }
 .goto-label { font-weight: bold; }
 .sudocode-closing-dialogue p { margin: 0; }
 .sudocode-closing-dialogue .voice-zero,
