@@ -83,6 +83,8 @@ def heading_key(text):
 
 
 def print_path(path):
+    if path == "README.md":
+        return "/boot/loader"
     return "/" + path.removesuffix(".md")
 
 
@@ -169,7 +171,7 @@ class Note:
 
 class Vault:
     def __init__(self, root, transcripts=False, build=BUILD, short=False, prefix=None, base_vault=None,
-                 *, root_volume=False):
+                 *, root_volume=False, alphabetical=False):
         self.root = root
         self.transcripts = transcripts
         self.build = build
@@ -217,6 +219,10 @@ class Vault:
             }
         else:
             self.edition = self.notes
+
+        if alphabetical:
+            # Keep the loader in front matter and order the remaining selected notes by pathname.
+            self.edition = {path: note for path, note in self.notes.items() if path in self.edition}
 
         self.figures = {}
         self.missing_embeds = set()
@@ -446,6 +452,8 @@ def main():
                         help="show draft transcriptions alongside their original images")
     parser.add_argument("--vault", type=Path, default=DEFAULT_VAULT, help="path to the Obsidian vault")
     parser.add_argument("--build-dir", type=Path, default=BUILD, help="directory for the manuscript and figures")
+    parser.add_argument("--alphabetical", action="store_true",
+                        help="sort the selected notes by pathname and add a file list after the contents")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--short", action="store_true", help="follow the reading path through /root/bin/sleep")
     selection.add_argument("--root-volume", action="store_true", help="include the root volume's reboot ending")
@@ -459,11 +467,23 @@ def main():
         parser.error(f"base vault is not a directory: {args.base_vault}")
     prefix = args.prefix.strip("/") + "/" if args.prefix else None
     vault = Vault(root, args.image_transcripts, args.build_dir, args.short, prefix, args.base_vault,
-                  root_volume=args.root_volume)
+                  root_volume=args.root_volume, alphabetical=args.alphabetical)
     if not vault.edition:
         parser.error(f"no notes in {root} matched the edition selection")
     (vault.build / "images").mkdir(parents=True, exist_ok=True)
+    contents = ["::: {.directory-contents}\n:::"]
+    if args.alphabetical:
+        entries = {}
+        for path, note in vault.edition.items():
+            entries.setdefault(print_path(path), f"[{path_code(path)}](#{note.anchor})")
+        file_list = "\n".join(entries[path] for path in sorted(entries, key=lambda path: (key(path), path)))
+        contents.extend([
+            "# `find / -type f | sort | uniq` {#file-index .unnumbered .unlisted}",
+            "::: {.file-index}\n" + file_list + "\n:::",
+        ])
     output = []
+    if "README.md" not in vault.edition and (args.alphabetical or prefix or args.base_vault is not None):
+        output.extend(contents)
     directory = None
     chapter_prefix = prefix or ("usr/" if args.base_vault is not None else None)
     for path, note in vault.edition.items():
@@ -497,13 +517,11 @@ def main():
                 else:
                     vault.missing_gotos.add((path, target + ("#" + section if section else "")))
         if path == "README.md":
-            output.append("::: {.directory-contents}\n:::")
+            output.extend(contents)
 
-    if not (args.short or args.root_volume):
+    if not (args.short or args.root_volume or args.alphabetical):
         index = [f"[`{print_path(path)}`](#{note.anchor})" for path, note in vault.edition.items()]
         output.extend(["# Pathname index {#pathname-index}", "::: {.pathname-index}\n" + "\n".join(index) + "\n:::"])
-        if (prefix or args.base_vault is not None) and "README.md" not in vault.edition:
-            output.insert(0, "::: {.directory-contents}\n:::")
     if vault.missing_gotos:
         missing = "\n".join(f"{source}: {target}" for source, target in sorted(vault.missing_gotos))
         raise SystemExit(f"Could not resolve goto destinations:\n{missing}")

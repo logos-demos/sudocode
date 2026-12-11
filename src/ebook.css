@@ -32,9 +32,11 @@ p { margin: 0 0 .8em; }
 
 a, .sudocode-redactor, .voice-two { color: #1c51a6; }
 a { text-decoration: underline; }
+.footnote-ref { font-size: .75em; line-height: 0; vertical-align: super; }
 .voice-zero { color: CanvasText; }
 .voice-one { color: #a3273d; }
 .voice-zero, .voice-one, .voice-two, .goto-label { font-family: monospace; }
+.voice-zero, .voice-one { font-size: 1.2em; }
 .goto-label { font-weight: bold; }
 
 code, pre, a.filepath { font-family: "IBM Plex Mono", monospace; }

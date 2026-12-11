@@ -4,7 +4,7 @@
 
 > _Company. (noun)._
 >
-> _The fact or condition of being with others, especially in a way that provides friendship and enjoyment._
+> _The fact or condition of being with others, especially in a way that provides friendship and enjoyment. e.g., We kept each other company, so we wouldn't be alone._
 
 ---
 
@@ -20,7 +20,7 @@ Academia is dead, and it deserves no more than a sentence to acknowledge its dem
 
 ---
 
-But ninety percent of startups fail. So ninety percent of the time, at ninety percent of our jobs, we may be absorbing precisely the lessons that lead to failure.
+However, ninety percent of startups fail. So ninety percent of the time, at ninety percent of our jobs, we may be absorbing precisely the lessons that lead to failure.
 
 ---
 
@@ -32,8 +32,6 @@ So if every company handbook is ninety percent poison, or if there's a ninety pe
 
 ---
 
-Much to our surprise, we eventually found that the only tool possessing all the properties we needed was an ancient, battle-hardened data structure, one optimized for storing timeless wisdom about a culture for arbitrary lengths of time, a data structure which, for lack of a better term, we'll call a bible.
+None of us are immune. We are as flawed and fallible as anyone. After a long search for data structures and algorithms that offer a portable, distributed method of storing acquired wisdom about a field... Much to our surprise, we eventually found that the only tool possessing all the properties we needed was an ancient, battle-hardened data structure, one optimized for storing timeless wisdom about a culture for arbitrary lengths of time, a data structure which, for lack of a better term, we'll call a bible.
 
 ---
-
-Goto: [[sys/kernel/Bible|Bible]]

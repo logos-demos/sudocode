@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ARTWORK = ROOT / "pub/covers/sudocode.tex"
 LOGO = ROOT / "src/ld-logo.tex"
 README = ROOT / "pub/covers/sudocode-readme.md"
+USERS_README = ROOT / "pub/covers/sudocode-users-readme.md"
 SUBPROCESS_ENV = {**os.environ, "LC_ALL": "C"}
 TRIMS = {"7x10": (504, 720), "8.25x11": (594, 792), "8.5x11": (612, 792)}  # PDF points
 BLEED = 9  # 0.125 in
@@ -27,8 +28,8 @@ PAPER = {
     "premium-color": (0.002347, 24, 828),
 }
 VOLUME_LABELS = {
-    0: ("Volume 1: 0", "The Book of Roots"),
-    1: ("Volume 10: 1", "The Book of Users"),
+    0: ("Vol. 1: 0", "The Book of Roots"),
+    1: ("Vol 10: 1", "The Book of Users"),
 }
 
 
@@ -47,8 +48,8 @@ def readme_tex(path):
     markdown = re.sub(r"(?ms)^%%.*?^%%$", "", markdown)
     latex = run("pandoc", "--from=markdown+wikilinks_title_after_pipe-raw_tex",
                 "--to=latex", input=markdown)
-    latex = re.sub(r"(?m)^\\texttt\{\\textasciitilde\{\}\\ \\#\\ (.*)\}$",
-                   r"\\ReadmePrompt{\1}", latex)
+    latex = re.sub(r"(?m)^\\texttt\{\\textasciitilde\{\}\\ (\\[#$])\\ (.*)\}$",
+                   r"\\ReadmePrompt{\1}{\2}", latex)
     latex = re.sub(r"(?m)^(?:\\emph)?\{The Book of (?:Roots|Users)\}$", r"\\ReadmeSubtitle", latex)
     latex = re.sub(r"(?m)^Goto: (.+)$", r"\\ReadmeGoto{\1}", latex)
     horizontal_rule = r"\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}"
@@ -99,8 +100,12 @@ def check_fonts(path, publisher):
         raise ValueError(f"{path.name} contains an unembedded font")
 
 
-def render(interior, paper, output, readme=README, volume=0, prefix="/",
-           publisher="kdp", trim="7x10", check_interior_fonts=False):
+def render(interior, paper, output, readme=None, volume=0, prefix="/",
+           publisher="kdp", trim="7x10", check_interior_fonts=False, artwork_volume=None):
+    if artwork_volume is None:
+        artwork_volume = volume
+    if readme is None:
+        readme = USERS_README if artwork_volume == 1 else README
     pages = check_interior_trim(interior, trim)
     printed_pages, spine = paperback_spine(pages, publisher, paper)
     if check_interior_fonts:
@@ -120,7 +125,8 @@ def render(interior, paper, output, readme=README, volume=0, prefix="/",
     }
     settings = "".join(f"\\def\\{name}{{{value:.7f}bp}}\n" for name, value in lengths.items())
     volume_label, subtitle = VOLUME_LABELS[volume]
-    settings += (f"\\def\\CoverPrintedPages{{{printed_pages}}}\n"
+    settings += (f"\\def\\CoverEdition{{{artwork_volume}}}\n"
+                 f"\\def\\CoverPrintedPages{{{printed_pages}}}\n"
                  f"\\def\\CoverVolumeLabel{{{volume_label}}}\n"
                  f"\\def\\CoverSubtitle{{{subtitle}}}\n"
                  f"\\def\\SudocodePrefix{{{prefix}}}\n")
@@ -164,8 +170,10 @@ def main():
     parser.add_argument("--publisher", choices=("kdp", "lulu"), default="kdp")
     parser.add_argument("--trim", choices=TRIMS, default="7x10")
     parser.add_argument("--paper", choices=PAPER, default="premium-color")
-    parser.add_argument("--readme", type=Path, default=README)
+    parser.add_argument("--readme", type=Path, help="override the selected volume's back-cover copy")
     parser.add_argument("--volume", type=int, choices=VOLUME_LABELS, default=0)
+    parser.add_argument("--artwork-volume", type=int, choices=VOLUME_LABELS,
+                        help="use another volume's cover colors, marks, and back-cover copy")
     parser.add_argument("--prefix", default="/")
     parser.add_argument("--check-interior-fonts", action="store_true")
     args = parser.parse_args()
@@ -182,7 +190,7 @@ def main():
             check_interior_trim(args.interior, args.trim)
         else:
             render(args.interior, args.paper, args.output, args.readme, args.volume, args.prefix,
-                   args.publisher, args.trim, args.check_interior_fonts)
+                   args.publisher, args.trim, args.check_interior_fonts, artwork_volume=args.artwork_volume)
     except subprocess.CalledProcessError as error:
         if error.output:
             print(error.output, file=sys.stderr)

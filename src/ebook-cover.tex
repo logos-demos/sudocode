@@ -13,7 +13,7 @@
 \definecolor{Red}{HTML}{FF4549}
 \providecommand{\SudocodeVolume}{0}
 \ifnum\SudocodeVolume=0\relax
-  \newcommand{\Edition}{Volume 1: 0}
+  \newcommand{\Edition}{Vol. 1: 0}
   \newcommand{\Prefix}{/}
 \else
   \newcommand{\Edition}{Volume 10: 1}
@@ -25,10 +25,10 @@
   every node/.style={text=Foreground,inner sep=0pt,outer sep=0pt}]
   \fill[Screen] (current page.south west) rectangle (current page.north east);
   \begin{scope}[shift={(current page.south west)}]
-    \node at (300,779) {\fontsize{84}{90}\selectfont\bfseries Sudocode};
-    \node at (300,657) {\LD[100bp]};
-    \node[anchor=base,text=Secondary] at (300,264) {\fontsize{32}{38}\selectfont\Edition};
-    \node[anchor=base,text=Red] at (300,117) {\fontsize{124}{130}\selectfont\Prefix};
+    \node at (300,675) {\fontsize{81bp}{86bp}\selectfont\bfseries Sudocode};
+    \node at (300,531) {\LD[77.4bp]};
+    \node[anchor=base,text=Secondary] at (300,227.7) {\fontsize{22bp}{26bp}\selectfont\Edition};
+    \node[text=Red] at (300,145.8) {\fontsize{99bp}{105bp}\selectfont\Prefix};
   \end{scope}
 \end{tikzpicture}
 \null

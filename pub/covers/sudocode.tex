@@ -18,17 +18,28 @@
 \definecolor{Red}{cmyk}{0,0.80,0.71,0}
 \definecolor{Blue}{cmyk}{0.66,0.37,0,0}
 
+\ifnum\CoverEdition=0\relax
+  \colorlet{CoverAccent}{Red}
+  \newcommand{\CoverFrontMark}{\SudocodePrefix}
+  \newcommand{\CoverSpineMark}{/}
+\else
+  \colorlet{CoverAccent}{Blue}
+  % Center the visible tilde at both mark sizes.
+  \newcommand{\CoverFrontMark}{\raisebox{-.1em}[\height][\depth]{\textasciitilde{}}}
+  \newcommand{\CoverSpineMark}{\CoverFrontMark}
+\fi
+
 \newcommand{\CoverType}[2]{\fontsize{#1}{#2}\selectfont}
 \newcommand{\href}[2]{#2}
-\newcommand{\ReadmePrompt}[1]{%
-  \par\centerline{\ttfamily\CoverType{12bp}{15bp}\textasciitilde\ \textcolor{Red}{\#}\ #1}\par\nobreak
+\newcommand{\ReadmePrompt}[2]{%
+  \par\centerline{\ttfamily\CoverType{12bp}{15bp}\textasciitilde\ \textcolor{CoverAccent}{#1}\ #2}\par\nobreak\vskip 7bp
 }
-\newcommand{\ReadmeSubtitle}{\par\centerline{\itshape\textcolor{Secondary}{\CoverSubtitle}}\par\nobreak\vskip 8bp}
+\newcommand{\ReadmeSubtitle}{\par\centerline{\itshape\textcolor{Secondary}{\CoverSubtitle}}\par\nobreak\vskip 14bp}
 \newcommand{\ReadmeGoto}[1]{%
   \par\centerline{\ttfamily\CoverType{9bp}{12bp}\textcolor{Secondary}{Goto: #1}}\par
 }
 \newcommand{\ReadmeBit}[1]{%
-  \textcolor{\ifnum#1=0 Red\else Blue\fi}{\rule{2.6bp}{2.6bp}}%
+  \textcolor{\ifnum#1=0 white\else CoverAccent\fi}{\rule{2.6bp}{2.6bp}}%
 }
 \newcommand{\ReadmeSectionBreak}[3]{%
   \par\penalty-175\vskip 6bp
@@ -38,9 +49,16 @@
 \newlength\PanelWidth
 \newlength\PanelHeight
 \newlength\LogoHeight
+\newlength\ProofClearance
+\newlength\ReadmeTopHeight
+\newlength\ReadmeRestHeight
 \setlength\PanelWidth{\CoverTrimWidth}
 \setlength\PanelHeight{\CoverTrimHeight}
 \setlength\LogoHeight{.086\PanelHeight}
+% The centered proof banner covers roughly 4.8% of the trim height.
+\setlength\ProofClearance{.038\PanelHeight}
+\setlength\ReadmeTopHeight{\dimexpr.465\PanelHeight-\ProofClearance\relax}
+\setlength\ReadmeRestHeight{\dimexpr.45\PanelHeight-\ProofClearance\relax}
 \newbox\ReadmeTop
 \newbox\ReadmeRest
 \newbox\ReadmeQuote
@@ -55,19 +73,19 @@
   \renewenvironment{quote}{%
     \par\setbox\ReadmeQuote=\vbox\bgroup\advance\hsize by -13bp\relax
   }{%
-    \par\egroup\noindent\hbox{{\color{Secondary}\vrule width .7bp}\hskip12.3bp\box\ReadmeQuote}\par
+    \par\egroup\noindent\hbox{{\color{Secondary}\vrule width .7bp}\hskip12.3bp\box\ReadmeQuote}\par\nobreak\vskip 4bp
   }
   \input{readme.tex}\par
 }
 % Keep the proof banner clear between the two blocks of back-cover copy.
 \vbadness=10000
 \splittopskip=0bp
-\setbox\ReadmeTop=\vsplit\ReadmeRest to .371\PanelHeight
+\setbox\ReadmeTop=\vsplit\ReadmeRest to \ReadmeTopHeight
 \setbox\ReadmeTop=\vbox{\unvbox\ReadmeTop}
-\ifdim\dimexpr\ht\ReadmeTop+\dp\ReadmeTop\relax>.371\PanelHeight
+\ifdim\dimexpr\ht\ReadmeTop+\dp\ReadmeTop\relax>\ReadmeTopHeight
   \PackageError{sudocode-cover}{The README crosses the proof banner}{Shorten the README or adjust the back-panel typography.}
 \fi
-\ifdim\dimexpr\ht\ReadmeRest+\dp\ReadmeRest\relax>\dimexpr.45\PanelHeight-105bp\relax
+\ifdim\dimexpr\ht\ReadmeRest+\dp\ReadmeRest\relax>\ReadmeRestHeight
   \PackageError{sudocode-cover}{The README exceeds the back panel}{Shorten the README or adjust the back-panel typography.}
 \fi
 
@@ -80,28 +98,28 @@
   \coordinate (spine) at ([xshift=\CoverSpineCenter,yshift=\CoverBleed]current page.south west);
 
   \begin{scope}[shift={(front)}]
-    \node at (.5,.865) {\CoverType{68bp}{72bp}\bfseries Sudocode};
-    \node at (.5,.730) {\LD[\LogoHeight]};
-    \node[anchor=base,text=Secondary] at (.5,.253)
+    \node (front-title) at (.5,.75) {\CoverType{68bp}{72bp}\bfseries Sudocode};
+    \node (front-logo) at (.5,.590) {\LD[\LogoHeight]};
+    \node[anchor=base,text=Secondary] (front-volume) at (.5,.253)
       {\CoverType{18bp}{22bp}\CoverVolumeLabel};
-    \node[anchor=base,text=Red] at (.5,.126)
-      {\CoverType{83bp}{88bp}\SudocodePrefix};
+    \node[text=CoverAccent] (front-mark) at (.5,.162)
+      {\CoverType{83bp}{88bp}\CoverFrontMark};
   \end{scope}
 
   \begin{scope}[shift={(back)}]
-    \node[anchor=base] at (.5,.946) {\CoverType{18bp}{21bp}\bfseries README};
-    \node[anchor=north west] at (.125,.926) {\box\ReadmeTop};
-    \node[anchor=north west] at (.125,.45) {\box\ReadmeRest};
+    \coordinate (proof-center) at (.125,.5);
+    \node[anchor=south west] at ([yshift=\ProofClearance]proof-center) {\box\ReadmeTop};
+    \node[anchor=north west] at ([yshift=-\ProofClearance]proof-center) {\box\ReadmeRest};
   \end{scope}
 
   \ifnum\CoverPrintedPages>79\relax
-    \begin{scope}[shift={(spine)}]
-      \node at (0,.865) {\adjustbox{max width=\CoverSpineSafeWidth}{%
-        \rotatebox{270}{\CoverType{16bp}{19bp}\bfseries Sudocode}}};
-      \node at (0,.730) {\adjustbox{max width=\CoverSpineSafeWidth}{\LD[23bp]}};
-      \node[text=Secondary] at (0,.253) {\adjustbox{max width=\CoverSpineSafeWidth}{%
-        \rotatebox{270}{\CoverType{12bp}{15bp}\CoverVolumeLabel}}};
-    \end{scope}
+    \node at (spine |- front-title.center) {\adjustbox{max width=\CoverSpineSafeWidth}{%
+      \CoverType{16bp}{19bp}\bfseries Sudocode}};
+    \node at (spine |- front-logo.center) {\adjustbox{max width=\CoverSpineSafeWidth}{\LD[23bp]}};
+    \node[text=Secondary] at (spine |- front-volume.center) {\adjustbox{max width=\CoverSpineSafeWidth}{%
+      \CoverType{12bp}{15bp}\CoverVolumeLabel}};
+    \node[text=CoverAccent] at (spine |- front-mark.center) {\adjustbox{max width=\CoverSpineSafeWidth}{%
+      \CoverType{32bp}{36bp}\CoverSpineMark}};
   \fi
 \end{tikzpicture}
 \null

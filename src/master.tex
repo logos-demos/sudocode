@@ -77,7 +77,7 @@
   pdftitle={Sudocode},pdfsubject={\SudocodeVolumeLabel\space \SudocodePrefix},bookmarksdepth=1
 }
 \urlstyle{same}
-\renewcommand{\contentsname}{Directories}
+\renewcommand{\contentsname}{/bin/ls}
 
 % The pathname index opens the page recorded by \label.
 \newcommand{\SudocodePageLink}[2]{\hyperlink{page.\getpagerefnumber{#1}}{#2}}
@@ -88,6 +88,10 @@
   \par\noindent\hangindent=1em
   \SudocodePageLink{#1}{#2}\nobreak\hfill\nobreak\quad
   \SudocodePageLink{#1}{\pageref*{#1}}\par
+}
+\newcommand{\SudocodeFileEntry}[2]{%
+  \par\noindent\hangindent=1em
+  \hyperref[#1]{\mdseries\textcolor{SudocodeRed}{#2}}\par
 }
 
 \pagestyle{fancy}
