@@ -23,8 +23,9 @@ SUDOCODE_EPUB_IMAGES="$$assets/images.json" \
 	--resource-path="$$assets" --lua-filter=dividers.lua --lua-filter=epub.lua --lua-filter=code-examples.lua \
 	--css=ebook.css --template=ebook.html --no-highlight \
 	--epub-embed-font=../pub/ebook/fonts/DejaVuSans-Bold-logo.ttf \
+	--epub-embed-font=../pub/ebook/fonts/DejaVuSansMono.ttf \
 	--epub-cover-image="$$assets/cover.png" --include-before-body="$$assets/title-page.html" \
-	--split-level=1 --table-of-contents=false --toc-depth=2 --metadata=toc-title:Directories \
+	--split-level=1 --table-of-contents=false --toc-depth=1 --metadata=toc-title:Files \
 	"--metadata=title:Sudocode — $(volume-label)" "--metadata=subtitle:$(subtitle)" \
 	--metadata="identifier:$(ebook-id)" --metadata=lang:en )
 endef

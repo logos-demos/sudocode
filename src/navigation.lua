@@ -16,13 +16,13 @@ function Header(header)
             pandoc.Str(path),
             pandoc.RawInline("latex", "}")
         }
-        if header.classes:includes("file-page-break") then
-            return {pandoc.RawBlock("latex", "\\clearpage"), header}
+        if header.classes:includes("shared-page") then
+            return {
+                pandoc.RawBlock("latex", "\\begin{SudocodeSharedPage}"),
+                header,
+                pandoc.RawBlock("latex", "\\end{SudocodeSharedPage}")
+            }
         end
-        return header
-    end
-    if header.classes:includes("group-heading") then
-        header.content:insert(1, pandoc.RawInline("latex", "\\texorpdfstring{\\Large\\color{SudocodeRed}}{}"))
         return header
     end
     if header.identifier == "file-index" then
@@ -63,7 +63,7 @@ function Span(span)
 end
 
 function Div(div)
-    if div.classes:includes("directory-contents") then
+    if div.classes:includes("file-contents") then
         return pandoc.RawBlock("latex", "\\tableofcontents")
     end
     if div.classes:includes("sudocode-closing-dialogue") then
@@ -88,7 +88,11 @@ function Div(div)
         entry = "\\SudocodeFileEntry"
     end
     if entry then
-        local entries = {"\\begin{SudocodePathIndex}"}
+        local entries = {}
+        if div.classes:includes("directory-listing") then
+            entries[#entries + 1] = "\\clearpage\\markboth{}{}\\thispagestyle{plain}"
+        end
+        entries[#entries + 1] = "\\begin{SudocodePathIndex}"
         div:walk{Link = function(link)
             local path = link.content[1].text
             local destination = link.target:sub(2)

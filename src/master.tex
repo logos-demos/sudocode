@@ -51,9 +51,8 @@
 \IfFontExistsTF{Libertinus Serif}
   {\setmainfont{Libertinus Serif}}
   {\setmainfont{Latin Modern Roman}}
-\IfFontExistsTF{IBM Plex Mono}
-  {\setmonofont[Scale=MatchLowercase]{IBM Plex Mono}}
-  {\setmonofont[Scale=MatchLowercase]{Latin Modern Mono}}
+\setmonofont[Path=../pub/ebook/fonts/,Scale=.83,
+  BoldFont=DejaVuSansMono-Bold.ttf,AutoFakeSlant]{DejaVuSansMono.ttf}
 \newfontface\SudocodeLogoText[Path=../pub/ebook/fonts/]{DejaVuSans-Bold-logo.ttf}
 \IfFontExistsTF{Liberation Mono Bold}
   {\newfontface\SudocodeKoppaFont{Liberation Mono Bold}}
@@ -117,16 +116,16 @@
 }
 
 \titleformat{\chapter}[block]
-  {\normalfont\ttfamily\bfseries\huge\raggedright\color{SudocodeInk}}
-  {}{0pt}{}
-\titleformat{\section}[block]
   {\normalfont\ttfamily\bfseries\fontsize{15.5pt}{18.6pt}\selectfont\raggedright\color{SudocodeRed}}
   {}{0pt}{}
-\titleformat{\subsection}[block]
+\titleformat{\section}[block]
   {\normalfont\ttfamily\bfseries\fontsize{13.2pt}{15.8pt}\selectfont\raggedright\color{SudocodeBlue}}
   {}{0pt}{}
+\titleformat{\subsection}[block]
+  {\normalfont\ttfamily\bfseries\raggedright\color{black}}
+  {}{0pt}{}
 \titleformat{\subsubsection}[block]
-  {\normalfont\ttfamily\bfseries\raggedright\color{SudocodeInk}}
+  {\normalfont\itshape\raggedright}
   {}{0pt}{}
 \titleformat{\paragraph}[block]
   {\normalfont\itshape\raggedright}
@@ -134,12 +133,15 @@
 \titleformat{\subparagraph}[block]
   {\normalfont\itshape\raggedright}
   {}{0pt}{}
-\titlespacing*{\chapter}{0pt}{.15em}{1.2em}
-\titlespacing*{\section}{0pt}{1em}{.25em}
+\titlespacing*{\chapter}{0pt}{1em}{.25em}
+\titlespacing*{\subsubsection}{0pt}{.3em}{.2em}
 \titlespacing*{\paragraph}{0pt}{.3em}{.2em}
 \titlespacing*{\subparagraph}{0pt}{.3em}{.2em}
 \setcounter{secnumdepth}{-1}
 \setcounter{tocdepth}{0}
+
+% Short file chapters keep their title, anchor, and contents entry on a shared page.
+\newenvironment{SudocodeSharedPage}{\par\let\clearpage\relax}{}
 
 \newcommand{\SudocodeVoiceLabel}[2]{%
   \textcolor{#1}{\texttt{\mdseries\fontsize{13.2pt}{\baselineskip}\selectfont #2}}%

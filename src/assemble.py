@@ -26,6 +26,7 @@ SHORT_END = "root/bin/sleep.md"
 ROOT_REBOOT = "bin/reboot.md"
 ROOT_END = "boot/this/book/0x3-userspace/א.sh.md"
 ROOT_REFERENCES = ("bin/bashbug.md", "bin/atbash.md")
+SHORT_DEVICE_FILES = {"sys/devices/punchlines/1.md", "sys/devices/responses/1.md"}
 ARCHIVE_PREFIX = "var/yamr/"
 IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".tif", ".tiff", ".avif", ".pdf"}
 HEADING = re.compile(r" {0,3}(#{1,6}) +(.*?)(?: +#+)?")
@@ -413,6 +414,9 @@ class Vault:
         return "Goto: " + linked_label if goto else linked_label
 
     def render(self, lines, path, anchor, ancestors):
+        heading_levels = (len(match[1]) for line, code in lines
+                          if not code and (match := HEADING.fullmatch(line)))
+        heading_shift = 2 - min(heading_levels, default=2)
         body = []
         for index, (line, code) in enumerate(lines, 1):
             if code:
@@ -456,7 +460,7 @@ class Vault:
             pieces.append(footnotes(line[offset:]))
             converted = "".join(pieces)
             if match := HEADING.fullmatch(line):
-                depth = "#" * min(6, len(match[1]) + 2)
+                depth = "#" * min(6, len(match[1]) + heading_shift)
                 label = converted[len(match[1]):].strip().rstrip("#").rstrip()
                 group_style = ""
                 if path == "etc/group.md" and len(match[1]) == 2:
@@ -466,6 +470,9 @@ class Vault:
                     symbol = symbol.replace("[Ϙ]{.group-symbol}", "[Ϙ]{.group-symbol .group-koppa}")
                     label = symbol + separator + name
                 converted = f"{depth} {label} {{#{anchor}-heading-{index}{group_style}}}"
+            elif path.removeprefix("usr/") == "bin/bash.md" and (indent := re.match(r"^\t+(?=- )", line)):
+                # Pandoc drops leading whitespace inside this hard-broken speech.
+                converted = "&nbsp;" * (4 * len(indent[0])) + converted[len(indent[0]):]
             body.append(converted)
         return "\n".join(body)
 
@@ -503,7 +510,7 @@ def main():
     if not vault.edition:
         parser.error(f"no notes in {root} matched the edition selection")
     (vault.build / "images").mkdir(parents=True, exist_ok=True)
-    contents = ["::: {.directory-contents}\n:::"]
+    contents = ["::: {.file-contents}\n:::"]
     if args.alphabetical:
         entries = {}
         for path, note in vault.edition.items():
@@ -516,33 +523,18 @@ def main():
     output = []
     if "README.md" not in vault.edition and (args.alphabetical or prefix or args.base_vault is not None):
         output.extend(contents)
-    directory = None
     listed_lost_found = False
-    chapter_prefix = prefix or ("usr/" if args.base_vault is not None else None)
     for path, note in vault.edition.items():
-        if path == "README.md":
-            output.append(f"# {path_code(path)} {{#{note.anchor} .filepath}}")
-        else:
-            parent, separator, _ = path.partition("/")
-            chapter = parent if separator else ""
-            if chapter_prefix and path.startswith(chapter_prefix):
-                subdirectory, separator, _ = path[len(chapter_prefix):].partition("/")
-                chapter = chapter_prefix + subdirectory if separator else chapter_prefix.rstrip("/")
-            first_in_directory = chapter != directory
-            if first_in_directory:
-                directory = chapter
-                chapter_path = f"/{chapter}/" if chapter else "/"
-                output.append(f"# `{chapter_path}` {{.filepath}}")
-                if chapter == "lost+found" and not listed_lost_found:
-                    paths = sorted(
-                        (entry for entry in vault.edition if entry.startswith("lost+found/")),
-                        key=lambda entry: (entry != "lost+found/fsck.md", entry),
-                    )
-                    links = [f"[{path_code(entry)}](#{vault.edition[entry].anchor})" for entry in paths]
-                    output.append("::: {.directory-listing}\n" + "\n".join(links) + "\n:::")
-                    listed_lost_found = True
-            page_break = "" if first_in_directory else " .file-page-break"
-            output.append(f"## {path_code(path)} {{#{note.anchor} .filepath{page_break}}}")
+        if path.startswith("lost+found/") and not listed_lost_found:
+            paths = sorted(
+                (entry for entry in vault.edition if entry.startswith("lost+found/")),
+                key=lambda entry: (entry != "lost+found/fsck.md", entry),
+            )
+            links = [f"[{path_code(entry)}](#{vault.edition[entry].anchor})" for entry in paths]
+            output.append("::: {.directory-listing}\n" + "\n".join(links) + "\n:::")
+            listed_lost_found = True
+        shared_page = " .shared-page" if path.removeprefix("usr/") in SHORT_DEVICE_FILES else ""
+        output.append(f"# {path_code(path)} {{#{note.anchor} .filepath{shared_page}}}")
         if note.symlink is not None:
             target = posixpath.normpath(posixpath.join(posixpath.dirname(path), note.symlink))
             if destination := vault.destination(target, ""):

@@ -157,7 +157,8 @@ print-interior: print-options := \def\SudocodeTrimWidth{$(trim-width)in}\def\Sud
 print-interior: print-options += $(if $(filter lulu,$(PUBLISHER)),\def\SudocodeGutter{1.25in})
 # Preserve the proof pagination of the 7 × 10 Book of Roots paperback.
 ifeq ($(VOLUME)/$(PUBLISHER)/$(TRIM)/$(ALPHABETICAL),0/kdp/7x10/0)
-print-interior: print-options += \def\SudocodeBottomMargin{.94in}
+ROOT_KDP_BOTTOM_MARGIN ?= .788in
+print-interior: print-options += \def\SudocodeBottomMargin{$(ROOT_KDP_BOTTOM_MARGIN)}
 endif
 tex-options = -usepretex='\def\SudocodeBuildDir{$(output)}\def\SudocodeVolume{$(VOLUME)}\def\SudocodeVolumeLabel{$(volume-label)}\def\SudocodePrefix{$(prefix)}$(print-options)'
 

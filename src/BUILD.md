@@ -9,7 +9,7 @@ Run `make short` to build and open The Book of Roots as `src/sudocode-short.pdf`
 It follows the manuscript's handoffs from the README through lost+found and
 `/etc/group` to `/root/bin/sleep`. From there, the Gotos lead through
 `/bin/reboot` and end at the creation shell, `/boot/this/book/userspace/א.sh`.
-The closing Return points back to the earlier `/lost+found/fsck` scene. The printed
+The closing Goto leads to Book Two. The printed
 `/bin/bashbug` and `/bin/atbash` pages sit just before reboot and can be
 opened by pathname.
 To assemble only the earlier route through sleep, run
@@ -86,6 +86,12 @@ Keep unpublished fragments in the Users vault under `var/yamr/`. The regular
 Users build leaves these files in the vault for later editing. Mark any new
 redactor prose with `<span class="sudocode-redactor">…</span>` to render it
 in blue in the PDF, EPUB, and vault preview.
+
+Both editions use red file titles, blue sections, and black subsections. The
+file index links directly to full pathnames. DejaVu Sans Mono is bundled for
+terminal text.
+The short `/sys/devices` files can share a print page. Adjust
+`ROOT_KDP_BOTTOM_MARGIN` to tune the 7 × 10 KDP Book of Roots pagination.
 Wiki links jump to files and headings within the volume. Narrative jumps display the full
 destination as `Goto: /path/name` or `Return: /path/name` for a previously visited file,
 with `#Heading` when the jump targets a heading.

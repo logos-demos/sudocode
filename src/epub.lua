@@ -148,36 +148,19 @@ local function layout(paragraph)
   return result
 end
 
-local function directory_contents(doc)
-  local directories = {}
+local function file_contents(doc)
   local entries = {}
-  local directory
   for _, block in ipairs(doc.blocks) do
-    if block.t == "Header" and block.classes:includes("filepath") then
-      local path = pandoc.utils.stringify(block.content)
+    if block.t == "Header" and block.level == 1 and block.classes:includes("filepath") then
       local link = pandoc.Link(block.content, "#" .. block.identifier)
-      if block.level == 1 then
-        directory = nil
-        if path:sub(-1) == "/" then
-          directory = directories[path]
-          if not directory then
-            directory = pandoc.BulletList{}
-            directories[path] = directory
-            entries[#entries + 1] = {pandoc.Plain{link}, directory}
-          end
-        else
-          entries[#entries + 1] = {pandoc.Plain{link}}
-        end
-      elseif block.level == 2 and directory then
-        directory.content:insert({pandoc.Plain{link}})
-      end
+      entries[#entries + 1] = {pandoc.Plain{link}}
     end
   end
 
   return doc:walk{
     Div = function(div)
-      if div.classes:includes("directory-contents") then
-        div.content = {pandoc.Header(3, "Directories"), pandoc.BulletList(entries)}
+      if div.classes:includes("file-contents") then
+        div.content = {pandoc.Header(2, "Files"), pandoc.BulletList(entries)}
         return div
       end
       if div.classes:includes("pathname-index") or div.classes:includes("directory-listing") then
@@ -196,5 +179,5 @@ end
 return {
   {RawInline = raw_inline, RawBlock = raw_block, Image = screen_image, Math = inline_math, CodeBlock = screen_code},
   {Para = layout, Plain = layout},
-  {Pandoc = directory_contents},
+  {Pandoc = file_contents},
 }
