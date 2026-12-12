@@ -1,3 +1,4 @@
+# Keep the existing publication identifiers so readers recognize later builds of each volume.
 ifeq ($(VOLUME),0)
 ebook-id := https://github.com/logos-demos/sudocode
 ifneq ($(EBOOK_IMAGES),original)

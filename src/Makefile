@@ -7,8 +7,13 @@ QPDF ?= qpdf
 OPEN ?= xdg-open
 IMAGE_TRANSCRIPTS ?= 0
 PUBLISH_EBOOK ?= 1
-BOOK_RELEASE ?= $(or $(firstword $(wildcard $(ROOT)/src/logos-demos/logos-demos/bin/book-release ../../logos-demos/bin/book-release)),logos-demos/bin/book-release)
-BOOK_RELEASE_REPO ?= https://github.com/logos-demos/logos-demos.git
+book-release-candidates := \
+    $(ROOT)/src/thedynamiclinker/logos-demos/bin/book-release \
+    ../../../thedynamiclinker/logos-demos/bin/book-release \
+    $(ROOT)/src/logos-demos/logos-demos/bin/book-release \
+    ../../logos-demos/bin/book-release
+BOOK_RELEASE ?= $(or $(firstword $(wildcard $(book-release-candidates))),logos-demos/bin/book-release)
+BOOK_RELEASE_REPO ?= https://github.com/thedynamiclinker/logos-demos.git
 KDP_PAPER ?= premium-color
 VOLUME ?= 0
 PUBLISHER ?= kdp

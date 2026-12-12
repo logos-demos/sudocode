@@ -52,9 +52,9 @@ Use an outlined interior for KDP. `make cover` builds a standalone KDP wrap.
 Pass `COVER_OUTPUT` to set the destination. The shared cover artwork is in
 `pub/covers/sudocode.tex`.
 
-The release targets locate the Logos Demos `book-release` tool or fetch a
-shallow checkout into `src/logos-demos`. Set `BOOK_RELEASE` to use another
-copy. Outlining uses Ghostscript and Poppler, and EPUB builds use EPUBCheck.
+The release targets locate LD's shared [Logos Demos publishing tools](https://github.com/thedynamiclinker/logos-demos)
+or fetch a shallow checkout into `src/logos-demos`. Set `BOOK_RELEASE` to use
+another copy. Outlining uses Ghostscript and Poppler, and EPUB builds use EPUBCheck.
 
 ## Volume 1 figures
 
